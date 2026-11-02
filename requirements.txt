@@ -1,0 +1,13 @@
+# Ses + zaman çizelgesi derlemesi (araclar/build_essay.py): zorunlu
+numpy
+scipy
+soundfile
+requests
+
+# Yerel, ücretsiz anlatım sesi (voice.engine "kokoro"): anlatımlı projeler için
+# kokoro
+# loguru
+
+# Analiz (araclar/analiz.py): isteğe bağlı
+# opencv-python      # yüz tespiti
+# faster-whisper     # dizi/kaynak diyaloğu hizalama

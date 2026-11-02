@@ -1,0 +1,20 @@
+{
+  "name": "kurgu-masasi",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "editor": "bun src/editor/server.js",
+    "render": "bun src/belgesel/main.js",
+    "liste": "bun src/cli.js liste",
+    "yeni": "bun src/cli.js yeni",
+    "kur": "bun src/cli.js kur",
+    "analiz": "bun src/cli.js analiz",
+    "yorumlar": "bun src/cli.js yorumlar",
+    "kaydet": "bun src/cli.js kaydet",
+    "yanitla": "bun src/cli.js yanitla",
+    "duzelt": "bun src/editor/duzelt.js"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.0.11"
+  }
+}

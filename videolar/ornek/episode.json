@@ -1,0 +1,90 @@
+{
+  "id": "ornek",
+  "title": "Kurgu Masası: örnek proje",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "media_dir": "medya",
+  "look": "modern",
+  "transitions": "cut",
+  "voice": {
+    "engine": "kokoro",
+    "voice": "af_heart",
+    "speed": 1.0
+  },
+  "shots": [
+    {
+      "id": "s01",
+      "shot": { "type": "title", "lines": ["Kurgu Masası", "örnek proje"], "case": "asis", "accent": 1, "at": [0.25, 1.0] },
+      "min": 3.5,
+      "sfx": "boom",
+      "lead": 0.1,
+      "hold": 0.1
+    },
+    {
+      "id": "s02",
+      "shot": {
+        "type": "clip",
+        "src": "akis.mp4",
+        "in": 0.5,
+        "zoom": "push",
+        "cuts": [
+          { "at": 2.2, "shot": { "type": "clip", "src": "hayat.mp4", "in": 1.0 }, "fx": "whip" }
+        ]
+      },
+      "min": 4.5,
+      "lead": 0.1,
+      "hold": 0.1
+    },
+    {
+      "id": "s03",
+      "shot": {
+        "type": "photo",
+        "src": "renkler.jpg",
+        "from": { "x": 0.5, "y": 0.5, "z": 1 },
+        "to": { "x": 0.52, "y": 0.48, "z": 1.12 }
+      },
+      "min": 3.5,
+      "lead": 0.1,
+      "hold": 0.1
+    },
+    {
+      "id": "s04",
+      "shot": { "type": "stat", "display": "3", "label": "adımda video", "sub": "medya ekle · AI'a yazdır · izle ve yorum bırak" },
+      "min": 4.0,
+      "lead": 0.1,
+      "hold": 0.1
+    },
+    {
+      "id": "s05",
+      "shot": {
+        "type": "points",
+        "title": "Akış",
+        "items": ["Medyayı ekle", "AI episode.json'u yazar", "İzle, yorum bırak"],
+        "at": [0.4, 1.4, 2.4]
+      },
+      "min": 5.0,
+      "lead": 0.1,
+      "hold": 0.1
+    },
+    {
+      "id": "s06",
+      "shot": { "type": "clip", "src": "sarmal.mp4", "in": 2.0, "zoom": "pull" },
+      "min": 4.0,
+      "lead": 0.1,
+      "hold": 0.1
+    },
+    {
+      "id": "s07",
+      "shot": {
+        "type": "quote",
+        "text": "Önizleme render ile aynı çizim kodudur: editörde gördüğün, videoda çıkan.",
+        "by": "Kurgu Masası",
+        "mark": ["aynı", "çizim", "kodudur:"]
+      },
+      "min": 5.0,
+      "lead": 0.1,
+      "hold": 0.3
+    }
+  ]
+}

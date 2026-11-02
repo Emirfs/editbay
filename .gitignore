@@ -1,0 +1,17 @@
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.*
+
+# workspace data (projects, builds, caches, outputs); only the example project is tracked
+videolar/*
+!videolar/ornek/
+videolar/ornek/_gecmis/
+videolar/ornek/yorumlar.json
+build/
+cache/
+out/
+muzik/
+*.part
+*.tmp-*

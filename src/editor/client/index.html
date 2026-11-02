@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kurgu Masası</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/client/style.css">
+</head>
+<body>
+<header id="topbar">
+  <h1 id="title">Kurgu Masası</h1>
+  <div class="transport">
+    <button id="to-start" class="icon" title="Başa (Home)"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
+    <button id="prev-frame" class="icon" title="Bir kare geri (←)"><svg viewBox="0 0 16 16"><path d="M11 3v10L4 8z"/></svg></button>
+    <button id="play" class="icon play" title="Oynat (Boşluk)"><svg class="i-play" viewBox="0 0 16 16"><path d="M4 2.5v11L13.5 8z"/></svg><svg class="i-pause" viewBox="0 0 16 16"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
+    <button id="next-frame" class="icon" title="Bir kare ileri (→)"><svg viewBox="0 0 16 16"><path d="M5 3v10l7-5z"/></svg></button>
+    <button id="to-end" class="icon" title="Sona (End)"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3 3v10l7-5z"/></svg></button>
+  </div>
+  <div id="timecode" class="num">00:00.00</div>
+  <div id="quality" class="seg-ctl" title="Önizleme kalitesi"><button data-q="yarim">Yarım</button><button data-q="tam">Tam</button></div>
+  <div class="spacer"></div>
+  <span id="conn" class="state error" hidden>Sunucu bağlantısı yok</span>
+  <button id="build-state" class="state build" hidden></button>
+  <span id="save-state" class="state saved">Kaydedildi</span>
+  <button id="help" class="btn ghost" title="Kısayollar">Kısayollar</button>
+</header>
+<main>
+  <section id="viewer">
+    <div class="frame">
+      <canvas width="960" height="540"></canvas>
+      <div class="layer"></div>
+    </div>
+    <div id="toasts"></div>
+  </section>
+  <aside id="panel">
+    <nav class="tabs"><button data-tab="yorumlar">Yorumlar</button><button data-tab="parca">Parça</button><button data-tab="medya">Medya</button></nav>
+    <div id="tab-yorumlar" class="tab"></div>
+    <div id="tab-parca" class="tab" hidden></div>
+    <div id="tab-medya" class="tab" hidden></div>
+  </aside>
+</main>
+<section id="timeline">
+  <div class="tl-bar">
+    <button id="tl-fit" class="btn mini">Sığdır</button>
+    <button id="tl-out" class="btn mini" title="Uzaklaş (−)">−</button>
+    <button id="tl-in" class="btn mini" title="Yakınlaş (+)">+</button>
+    <span id="tl-range" class="dim num"></span>
+    <span class="spacer"></span>
+    <span class="dim small">Ctrl+tekerlek: yakınlaştır · sürükle: kaydır · cetvel: konum · kesme kenarı: kesmeyi taşı</span>
+  </div>
+  <div class="tl-canvas"><canvas></canvas></div>
+</section>
+<audio id="audio" preload="auto"></audio>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
