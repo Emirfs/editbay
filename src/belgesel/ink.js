@@ -393,7 +393,7 @@ const SHADOW_DOWN = 4;
 
 /** Marker body: per-pixel density variation + dry speckle (prototype finish()), as an alpha texture. */
 function grainTexture(k) {
-  if (grains[k]) return grains[k];
+  if (grains[k]?.width === W && grains[k].height === H) return grains[k];
   const c = createCanvas(W, H), g = c.getContext('2d');
   const img = g.createImageData(W, H), d = img.data, seed = 7 + k;
   for (let y = 0; y < H; y++) {

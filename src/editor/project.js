@@ -42,8 +42,8 @@ function canon(v) {
   return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}`;
 }
 
-const TIMING_TOP = ['voice', 'music', 'outro', 'tail', 'fps'];
-const TIMING_SHOT = ['vo', 'lead', 'hold', 'min', 'dialogue', 'sfx', 'key'];
+const TIMING_TOP = ['voice', 'voices', 'music', 'outro', 'tail', 'fps', 'width', 'height']; // width/height: timeline.json copies them
+const TIMING_SHOT = ['vo', 'lines', 'lead', 'hold', 'min', 'dialogue', 'sfx', 'key'];
 /** A shot field as far as timing goes: dialogue.cues only place subtitles (renderer + SRT), not audio. */
 const timingValue = (s, k) => {
   if (k !== 'dialogue' || !s?.dialogue || typeof s.dialogue !== 'object') return canon(s?.[k]);

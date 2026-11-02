@@ -25,9 +25,13 @@
 //   case-insensitive, punctuation ignored) starts, + delay. It may be negative (spoken before the part starts).
 // Episode-level: "grade" = default grade of clip/photo parts without one (else "modern" under the modern look);
 //   "finish": {"grain", "vignette", "flicker"} overrides the look's frame finish; "stick": {"font"} = the note font of
-//   stick shots (stick.js setStickStyle; default Caveat).
-// Shot types get (ctx, t, d, props, T0): T0 = absolute video time of the part start (stick.js lip sync reads the
-//   narration envelope set by setVoicePeaks at T0 + t; other types ignore it).
+//   stick shots (stick.js setStickStyle; default Caveat); "captions" = burned word-highlight captions over every shot
+//   with narration words (captions.js; shot-level "captions": false opts a shot out).
+// Frame size: timeline/episode "width" x "height", 1920x1080 (default) or 1080x1920 (9:16). createComposition and
+//   renderAt set look.js W/H (setFrame); comp.width/height is the size renderAt draws. The older shot types are laid
+//   out for 16:9 and only fill a 9:16 frame where they read W/H.
+// Shot types get (ctx, t, d, props, T0): T0 = absolute video time of the part start. stick.js lip sync reads the
+//   voice envelope at T0+t; toon/toon.js reads timeline lines[].mouth (setToonTimeline, rig/scene format in its header).
 import { createCanvas } from '@napi-rs/canvas';
 import { ease, lerp, seg } from '../lib/util.js';
 import { ANIMATIK_SHOT_TYPES } from './animatik_shots.js';
@@ -39,11 +43,13 @@ import { cardPlan, drawCard } from './card.js';
 import { DESK_SHOT_TYPES } from './desk.js';
 import { drawInk, inkPlan } from './ink.js';
 import { drawMyth, MYTH_SHOT_TYPES } from './myth.js';
-import { black, grain, H, LOOKS, sourceTag, strapAlpha, tagLabel, vignette, W, whoisStrap } from './look.js';
+import { captionPlan, drawCaptions } from './captions.js';
+import { black, grain, H, LOOKS, setFrame, sourceTag, strapAlpha, tagLabel, vignette, W, whoisStrap } from './look.js';
 import { SCENE_SHOT_TYPES } from './scene_shots.js';
 import { SHOT_TYPES as DOC_SHOT_TYPES } from './shots.js';
 import { SISYPHUS_SHOT_TYPES } from './sisyphus_shots.js';
 import { setStickStyle, STICK_SHOT_TYPES } from './stick.js';
+import { setToonTimeline, TOON_SHOT_TYPES } from './toon/toon.js';
 
 export const MEDIA_TYPES = new Set(['clip', 'photo', 'drawing']);
 export const CUT_FX = ['punchIn', 'punchOut', 'whip', 'flash'];
@@ -54,7 +60,7 @@ const WHIP_IN_F = 7, WHIP_OUT_F = 4, WHIP_BLUR = 40, WHIP_SHIFT = 0.05; // frame
 const FLASH = [0.92, 0.55, 0.18]; // white over the first frames of a flash cut
 export const GRADES = ['bw', 'color', 'modern', 'sinema'];
 
-const wordKey = (s) => s.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[^a-z0-9']/g, '');
+export const wordKey = (s) => s.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[^a-z0-9']/g, '');
 const isWordRef = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && typeof v.word === 'string' &&
   Object.keys(v).every((k) => k === 'word' || k === 'delay' || k === 'nth');
 
@@ -96,6 +102,7 @@ const sameSrc = (a, b) => a?.props.src && a.props.src === b?.props.src;
  *   shots: timeline shots joined with their episode entry ({ ...ts, d, type, props, parts, kinetic, ink, dialogue, ... })
  *   segs: every sub-visual in timeline order { s, i, p, start, end } (p = part: { at, end, type, props, fx, kinetic,
  *     card, ink })
+ *   width, height: the frame size (look.js W/H while this composition draws)
  * renderAt draws in W x H coordinates; the caller may scale ctx (preview) before calling it.
  */
 export function createComposition(ep, tl, { warn = console.warn } = {}) {
@@ -104,10 +111,12 @@ export function createComposition(ep, tl, { warn = console.warn } = {}) {
   const look = LOOKS[ep.look ?? 'default'];
   if (!look) throw new Error(`Unknown look "${ep.look}" (known: ${Object.keys(LOOKS).join(', ')})`);
   // the modern look restyles title / quote / comments / bars; every other episode keeps the default versions
-  const SHOT_TYPES = { ...DOC_SHOT_TYPES, ...ESSAY_SHOT_TYPES, ...SCENE_SHOT_TYPES, ...SISYPHUS_SHOT_TYPES, ...ANIMATIK_SHOT_TYPES, ...DESK_SHOT_TYPES, ...MYTH_SHOT_TYPES, ...STICK_SHOT_TYPES, ...(ep.look === 'modern' ? MODERN_SHOT_TYPES : {}) };
-  if ((tl.width ?? W) !== W || (tl.height ?? H) !== H) throw new Error(`belgesel renderer is ${W}x${H}, timeline says ${tl.width}x${tl.height}`);
+  const SHOT_TYPES = { ...DOC_SHOT_TYPES, ...ESSAY_SHOT_TYPES, ...SCENE_SHOT_TYPES, ...SISYPHUS_SHOT_TYPES, ...ANIMATIK_SHOT_TYPES, ...DESK_SHOT_TYPES, ...MYTH_SHOT_TYPES, ...STICK_SHOT_TYPES, ...TOON_SHOT_TYPES, ...(ep.look === 'modern' ? MODERN_SHOT_TYPES : {}) };
+  const width = tl.width ?? ep.width ?? 1920, height = tl.height ?? ep.height ?? 1080;
+  setFrame(width, height);
   const stickStyle = ep.stick ?? {};
   setStickStyle(stickStyle); // validate at composition creation (and keep default Caveat for episode 08)
+  setToonTimeline(tl); // toon actors read their speaker's mouth cues / word stresses from it
   // frame finish: the look's values, overridden per episode ("finish")
   const finish = { ...look, ...ep.finish };
   for (const k of ['grain', 'vignette', 'flicker']) {
@@ -182,17 +191,19 @@ export function createComposition(ep, tl, { warn = console.warn } = {}) {
     const es = byId.get(ts.id);
     if (!es) throw new Error(`timeline shot ${ts.id} is not in episode.json`);
     checkSpec(es.shot, `shot ${ts.id}`);
+    if (es.captions !== undefined && es.captions !== false) throw new Error(`shot ${ts.id}: "captions" is only false (opt out of the episode captions)`);
     const d = ts.end - ts.start;
     const props = withGrade(resolveWords(es.shot, ts, ts.start, 'shot', 'cuts'));
     return {
       ...ts, d, type: es.shot.type, props, parts: shotParts(es, ts, props, d),
       kinetic: props.kinetic ? kineticPlan(props.kinetic, ts.words, ts.start, ts.id) : null,
       ink: es.ink ? inkPlan(resolveWords(es.ink, ts, ts.start, 'ink'), `shot ${ts.id}`) : null,
-      dialogue: es.dialogue, whois: es.whois, source: es.source, tag: es.tag, dip: es.dip, callback: es.callback,
+      dialogue: es.dialogue, whois: es.whois, source: es.source, tag: es.tag, dip: es.dip, callback: es.callback, captions: es.captions,
       // build_essay's dialogue timing ({src_in, line_start, line_end}); older timelines only say `true`
       dialogueTiming: ts.dialogue && typeof ts.dialogue === 'object' ? ts.dialogue : null,
     };
   });
+  const captions = captionPlan(ep.captions, shots);
 
   /** Every sub-visual in timeline order with absolute times. */
   const segs = shots.flatMap((s, i) => s.parts.map((p) => ({ s, i, p, start: s.start + p.at, end: s.start + p.end })));
@@ -247,6 +258,7 @@ export function createComposition(ep, tl, { warn = console.warn } = {}) {
     const draw = (c) => {
       c.save();
       if (p.type === 'stick') setStickStyle(stickStyle); // editor may interleave compositions with different fonts
+      if (p.type === 'toon') setToonTimeline(tl); // ... and timelines
       SHOT_TYPES[p.type](c, tp, dp, p.props, g.start); // T0 (absolute part start): stick.js reads the voice envelope at T0 + t
       c.restore();
       if (p.card) drawCard(c, p.card, tp, dp, { cont: p.cardCont, keep: p.cardKeep });
@@ -296,6 +308,7 @@ export function createComposition(ep, tl, { warn = console.warn } = {}) {
   }
 
   function renderAt(ctx, T) {
+    setFrame(width, height); // the editor may hold compositions of different sizes
     const k = segIndexAt(T);
     const g = segs[k], i = g.i, s = g.s, d = s.d;
     const t = Math.max(0, T - s.start);
@@ -325,6 +338,7 @@ export function createComposition(ep, tl, { warn = console.warn } = {}) {
     if (s.source) sourceTag(ctx, s.source, strapAlpha(t, d, 0.8));
     // drawings carry their own CANLANDIRMA tag
     if (s.tag && !(s.type === 'drawing' && s.tag === 'CANLANDIRMA')) tagLabel(ctx, s.tag, strapAlpha(t, d, 0.2));
+    if (captions) drawCaptions(ctx, captions, T);
     vignette(ctx, finish.vignette);
     grain(ctx, Math.round(T * fps), finish.grain, finish.flicker);
     // default (siyaset): dip to black between shots. ep.transitions === 'cut' (video essay): hard cuts; only shots
@@ -342,5 +356,5 @@ export function createComposition(ep, tl, { warn = console.warn } = {}) {
     }
   }
 
-  return { fps, look: finish, SHOT_TYPES, shots, segs, segIndexAt, renderAt };
+  return { fps, width, height, look: finish, SHOT_TYPES, shots, segs, segIndexAt, renderAt };
 }

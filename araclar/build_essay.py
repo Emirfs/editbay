@@ -7,17 +7,44 @@ Ses motoru `episode.json` > `voice.engine`:
                 gelir. Önbellek: cache/eleven/ (aynı metin bir daha kredi harcamaz; yalnızca değişen parça yeniden üretilir).
 `[pause:N]` etiketlerinin yerine N sn sessizlik konur. Çekim sınırları belgesel hattındaki kuralla hesaplanır:
 start -> lead (sessizlik) -> anlatım -> hold (sessizlik) -> sonraki çekim.
+Ses etiketleri (ElevenLabs eleven_v4 / eleven_v3): `[pause:N]` dışındaki her `[..]` (`[sighs]`, `[deadpan]`,
+  `[screaming]` ...) TTS'e olduğu gibi gider (önbellek anahtarının ve kredinin parçası: etiket karakterleri de
+  faturalanır) ama söylenen metinden sayılmaz: words, cümleler (narration.json, SRT, altyazı), `lines[].text` ve
+  Rhubarb'ın diyalog metni etiketsizdir; etiket karakterlerinin hizalama zamanı hiçbir kelimeye yazılmaz.
+  Kokoro etiketleri bilmez: seslendirmeden önce atılır.
+Tempo (yerel, kredi harcamaz): ses ayarında `"tempo": 1.12` (replikte `lines[].tempo` onu ezer; 0,8-1,3) üretilen
+  sesi perdeyi koruyarak hızlandırır/yavaşlatır (ffmpeg rubberband, yoksa atempo). TTS isteğine ve önbellek
+  anahtarına girmez; ElevenLabs/Kokoro parçası ayrı ayrı gerilir, kelime/cümle zamanları onunla ölçeklenir,
+  `[pause:N]` ve `gap` sessizlikleri değişmez. Rhubarb, peaks ve süreler gerilmiş sesten hesaplanır.
+
+Çok sesli replikler: üst düzeyde `voices` = {"ad": {voice ile aynı alanlar: engine kokoro|elevenlabs, ...}} ve çekimde
+  `vo` yerine `lines` = [{"who": ses adı, "text": "...", "gap": 0.12}] (vo / dialogue ile birlikte olmaz). Her replik
+  kendi sesiyle ayrı seslendirilir (motor ve önbellek kuralları yukarıdaki gibi; `[pause:N]` metin içinde çalışır).
+  Çekim içinde: lead -> replik 1 -> gap -> replik 2 ... -> hold (en az `min`); `gap` = önceki replikten sonraki
+  sessizlik (s, vars. LINE_GAP 0,12; ilk replikte yok sayılır). timeline.json'da çekim `words` öğeleri `who` taşır ve
+  `lines` = [{"who", "text" (etiketsiz), "start", "end", "mouth": [[t, şekil], ...]}] (mutlak video saniyesi);
+  vo_start..vo_end tüm replikleri kapsar. narration.json cümleleri `who` taşır; SRT replikleri ayrı satırlarla yazar.
+Ağız şekilleri (`mouth`): Rhubarb Lip Sync her replik sesinde (`-f json -d <replik metni> --extendedShapes GHX`)
+  A-H, X şekillerini çıkarır; önbellek cache/rhubarb/ (ses + metin özeti). Çalıştırılabilir dosya: RHUBARB_PATH ya da
+  araclar/bin/rhubarb/**/rhubarb(.exe) (kurulum: python -X utf8 araclar/rhubarb_kur.py). Yoksa bir kez uyarır ve
+  şekilleri ses yüksekliğinden kabaca tahmin eder (X sessiz, B/C/D yüksekliğe göre).
 
 Kredi hesabı (hiç istek atmaz): python -X utf8 araclar/build_essay.py <episode.json> --cost
   ElevenLabs'te seslendirme 1 karakter = 1 kredi (eleven_v4 / v3 / multilingual_v2; Flash modelleri 0,5).
-  Rapor: toplam karakter, önbellekte olmayan (harcanacak) karakter, en uzun parçalar.
-Kredi harcamadan derleme: `--offline` → ElevenLabs parçalarından biri bile önbellekte yoksa hiçbir şey üretmeden
-  (diyalog/müzik dahil) durur ve önbellekte olmayan parçaların listesini basar; bu kipte API'ye hiç istek gitmez.
-  Kokoro motorunda etkisizdir.
+  Rapor: toplam ve ses başına (`voice` ve `voices` anahtarları) karakter, önbellekte olmayan (harcanacak) kredi, en uzun
+  parçalar.
+Kredi harcamadan derleme: `--offline` → ElevenLabs parçalarından biri bile (hangi seste olursa olsun) önbellekte
+  yoksa hiçbir şey üretmeden (diyalog/müzik dahil) durur ve önbellekte olmayan parçaların listesini basar; bu kipte
+  API'ye hiç istek gitmez. Kokoro motorunda etkisizdir.
 `"placeholder"` alanlı çekimler (kanal sahibinin kendi anısı yerine yazılmış temsili cümleler): ElevenLabs motorunda
   bu çekimlerin önbellekte olmayan parçası varsa hiçbir şey üretilmeden durur; taslak için Kokoro kullanılır.
 
-Efektler: `sfx` = "boom" | "keys" | "sting".
+Efektler: `sfx` = ad ya da dizi; dizi öğesi ad ya da {"name", "at", "gain"}. `at` = çekim başından saniye ya da
+  kelime referansı {"word", "delay", "nth"} (çekimin kelimeleri; compose.js ile aynı eşleşme); yoksa yerleşiklerde
+  eski yer (boom/sting +0,05, keys +0,2 sn'den 2,2 sn), dosyalarda 0. `gain` dB (vars. 0); efekt katmanı toplamda
+  anlatımın 8 LU altına eşitlenir, yani gain efektler arası görelidir. Ad: yerleşik sentez boom | sting | keys, yoksa
+  dosya: önce videolar/<klasör>/<media_dir>/sfx/, sonra çalışma alanı sfx/ (uzantısız ad .wav/.mp3/.ogg ile aranır;
+  ffmpeg çözer). Bilinmeyen ad seslendirmeden önce hata verir. ElevenLabs ile dosya üretmek: araclar/sfx_uret.py.
 
 Dizi diyaloğu: `"vo": ""` + `"dialogue": {"src": "dizi/x.mp4", "in": 12.3, "out": 15.1, "text": "...", "speaker": "Chidi",
   "gain_db": 0, "pre": 0.3, "post": 0.4, "cues": [...]}` olan çekimde TTS yok. J-cut: kaynağın [in-pre, out+post]
@@ -56,9 +83,11 @@ Kullanım (depo klasöründen; başka bir çalışma alanı için KURGU_ROOT=<kl
 import functools
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -72,10 +101,22 @@ from kok import ROOT  # noqa: E402
 
 CACHE = ROOT / "cache" / "kokoro"
 MUSIC_LIB = ROOT / "muzik"
+SFX_LIB = ROOT / "sfx"
+RHUBARB_CACHE = ROOT / "cache" / "rhubarb"
+RHUBARB_BIN = Path(__file__).resolve().parent / "bin" / "rhubarb"  # araclar/rhubarb_kur.py installs here
 KOKORO_SR = 24000
 SENT_GAP = 0.35
+LINE_GAP = 0.12  # default silence between two lines of a `lines` shot (s)
+ENGINES = ("kokoro", "elevenlabs")
 PAUSE = re.compile(r"\[pause:([\d.]+)\]")
+TAG = re.compile(r"\[[^\[\]]*\]")  # any [..]: [pause:N] or an ElevenLabs audio tag ([sighs], [deadpan], ...)
+AUDIO_TAG = re.compile(r"\[(?!pause:[\d.]+\])[^\[\]]*\]")
 SENT = re.compile(r"(?<=[.!?…])\s+(?=[A-Z\"'])")
+
+
+def untag(text: str) -> str:
+    """Text as said/shown: [pause:N] and audio tags removed, whitespace collapsed."""
+    return " ".join(TAG.sub(" ", text).split())
 
 
 def pieces(vo: str) -> list[tuple[str, float]]:
@@ -155,20 +196,23 @@ class Eleven:
         y[:f] *= np.linspace(0, 1, f)
         y[-f:] *= np.linspace(1, 0, f)
         chars, t0s, t1s = al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]
-        spoken = "".join(chars)
+        # audio tags are performed, not said: their characters (and the time they carry) are left out of the words
+        spoken = TAG.sub(lambda m: " " * len(m.group()), "".join(chars))
         off, dur = a / SR, len(y) / SR
         at = lambda x: float(min(dur, max(0.0, x - off)))  # noqa: E731
-        sents, pos = [], 0
-        for s in SENT.split(text):
-            s = s.strip()
-            k = spoken.find(s, pos)
-            if k < 0:
-                raise RuntimeError(f"ElevenLabs alignment does not contain sentence {s!r}")
-            pos = k + len(s)
-            sents.append({"text": s, "start": at(t0s[k]), "end": at(t1s[pos - 1])})
         # words = runs of non-space characters, timed by their first and last character
         words = [{"w": m.group(), "start": at(t0s[m.start()]), "end": at(t1s[m.end() - 1])}
                  for m in re.finditer(r"\S+", spoken)]
+        sents, k = [], 0  # a sentence spans its words
+        for s in SENT.split(untag(text)):
+            n = len(s.split())
+            ws = words[k:k + n]
+            if not n:
+                continue
+            if [w["w"] for w in ws] != s.split():
+                raise RuntimeError(f"ElevenLabs alignment does not contain sentence {s!r}")
+            sents.append({"text": s, "start": ws[0]["start"], "end": ws[-1]["end"]})
+            k += n
         return y, sents, words
 
 
@@ -185,11 +229,47 @@ def estimate_words(text: str, start: float, end: float) -> list[dict]:
     return out
 
 
-def narrate_eleven(tts: Eleven, vo: str) -> tuple[np.ndarray, list[dict], list[dict]]:
+TEMPO_RANGE = (0.8, 1.3)
+
+
+@functools.lru_cache(maxsize=None)
+def stretch_filter() -> str:
+    """ffmpeg filter of the local tempo change: rubberband (pitch-preserving, best quality) when this ffmpeg has it,
+    else atempo."""
+    have = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True, check=True).stdout
+    if re.search(r"^\s*\S+\s+rubberband\s", have, re.M):
+        return "rubberband=tempo={t}:transients=mixed:pitchq=quality:channels=together"
+    print("WARNING: ffmpeg has no rubberband filter; tempo uses atempo (lower quality)")
+    return "atempo={t}"
+
+
+def stretch(x: np.ndarray, tempo: float) -> np.ndarray:
+    """Mono speech (float32 at SR) played `tempo` times faster at the same pitch; edges re-faded against clicks."""
+    if tempo == 1.0 or not len(x):
+        return x
+    y = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0",
+                        "-af", stretch_filter().format(t=tempo), "-f", "f32le", "-ar", str(SR), "-ac", "1", "pipe:1"],
+                       input=x.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
+    y = np.frombuffer(y, dtype=np.float32).copy()
+    f = min(int(0.005 * SR), len(y) // 2)
+    y[:f] *= np.linspace(0, 1, f)
+    y[len(y) - f:] *= np.linspace(1, 0, f)
+    return y
+
+
+def narrate_eleven(tts: Eleven, vo: str, tempo: float = 1.0) -> tuple[np.ndarray, list[dict], list[dict]]:
+    """Shot narration / line (stereo) + sentence and word offsets inside it. `tempo` speeds every chunk up (pitch
+    kept; alignment times scaled with it); [pause:N] silences keep their length."""
     parts, sents, words, t = [], [], [], 0.0
     for text, gap in chunks(vo):
         if text:
             a, ss, ws = tts.chunk(text)
+            if tempo != 1.0:
+                y = stretch(a, tempo)
+                k = len(y) / len(a)
+                ss = [{**x, "start": x["start"] * k, "end": x["end"] * k} for x in ss]
+                ws = [{**x, "start": x["start"] * k, "end": x["end"] * k} for x in ws]
+                a = y
             sents += [{"text": x["text"], "start": t + x["start"], "end": t + x["end"]} for x in ss]
             words += [{"w": x["w"], "start": t + x["start"], "end": t + x["end"]} for x in ws]
             parts.append(a)
@@ -200,21 +280,57 @@ def narrate_eleven(tts: Eleven, vo: str) -> tuple[np.ndarray, list[dict], list[d
     return np.stack([mono, mono], axis=1), sents, words
 
 
+def spoken(ep: dict) -> list[tuple[str, str | None, str]]:
+    """(shot id, voice, text) of every synthesised text: `vo` with the episode `voice` (voice None), each of `lines`
+    with `voices[who]`."""
+    out = []
+    for s in ep["shots"]:
+        if s.get("lines"):
+            out += [(s["id"], ln["who"], ln["text"]) for ln in s["lines"]]
+        elif s.get("vo") and not s.get("dialogue"):
+            out.append((s["id"], None, s["vo"]))
+    return out
+
+
+def voice_spec(ep: dict, who: str | None) -> dict:
+    return ep["voice"] if who is None else ep["voices"][who]
+
+
+def eleven_chunks(ep: dict, shots=None) -> list[tuple[str, str | None, Eleven, str]]:
+    """(shot id, voice, engine, chunk) of every ElevenLabs request the episode needs (all shots, or only `shots` ids)."""
+    engines, out = {}, []
+    for sid, who, text in spoken(ep):
+        v = voice_spec(ep, who)
+        if v.get("engine") != "elevenlabs" or (shots is not None and sid not in shots):
+            continue
+        if who not in engines:
+            engines[who] = Eleven(v)
+        out += [(sid, who, engines[who], t) for t, _ in chunks(text) if t]
+    return out
+
+
 def cost_report(ep: dict) -> None:
-    """Characters (= credits) the ElevenLabs narration needs; no API calls."""
-    voice = ep["voice"]
-    texts = [(s["id"], t) for s in ep["shots"] if s.get("vo") for t, _ in chunks(s["vo"]) if t]
-    total = sum(len(t) for _, t in texts)
+    """Characters (= credits) the ElevenLabs narration / lines need, in total and per voice; no API calls."""
+    texts = [(sid, who, t) for sid, who, text in spoken(ep) for t, _ in chunks(text) if t]
+    total = sum(len(t) for _, _, t in texts)
     print(f"chunks={len(texts)} characters={total}")
-    if voice.get("engine") == "elevenlabs" and voice.get("voice_id"):
-        tts = Eleven(voice)
-        todo = sum(len(t) for _, t in texts if not tts.cached(t))
-        print(f"model={tts.model_id} credits/char={tts.rate}  total credits={total * tts.rate:.0f}  "
-              f"not cached yet (will be spent)={todo * tts.rate:.0f}")
-    else:
-        print(f"(engine is {voice.get('engine')!r}; with eleven_v4 this is {total} credits, with a Flash model {total / 2:.0f})")
-    for sid, t in sorted(texts, key=lambda x: -len(x[1]))[:5]:
-        print(f"  {sid}: {len(t)} chars")
+    spend = 0.0
+    for who in dict.fromkeys(w for _, w, _ in texts):
+        mine = [t for _, w, t in texts if w == who]
+        chars, voice = sum(len(t) for t in mine), voice_spec(ep, who)
+        head = f"{who or 'voice'}: chunks={len(mine)} characters={chars}"
+        if voice.get("engine") == "elevenlabs" and voice.get("voice_id"):
+            tts = Eleven(voice)
+            todo = sum(len(t) for t in mine if not tts.cached(t)) * tts.rate
+            spend += todo
+            print(f"{head}  model={tts.model_id} credits/char={tts.rate}  total credits={chars * tts.rate:.0f}  "
+                  f"not cached yet (will be spent)={todo:.0f}")
+        else:
+            print(f"{head}  (engine is {voice.get('engine')!r}; with eleven_v4 this is {chars} credits, "
+                  f"with a Flash model {chars / 2:.0f})")
+    print(f"not cached yet in all voices (will be spent)={spend:.0f}")
+    for sid, who, t in sorted(texts, key=lambda x: -len(x[2]))[:5]:
+        print(f"  {sid}{f' ({who})' if who else ''}: {len(t)} chars")
 
 
 class Kokoro:
@@ -262,12 +378,13 @@ def trim(x: np.ndarray, thresh: float = 0.01) -> np.ndarray:
     return y
 
 
-def narrate(tts: Kokoro, vo: str) -> tuple[np.ndarray, list[dict], list[dict]]:
-    """Shot narration (stereo) + per-sentence and (estimated) per-word offsets inside it."""
+def narrate(tts: Kokoro, vo: str, tempo: float = 1.0) -> tuple[np.ndarray, list[dict], list[dict]]:
+    """Shot narration (stereo) + per-sentence and (estimated) per-word offsets inside it; `tempo` as in
+    narrate_eleven."""
     parts, sents, words, t = [], [], [], 0.0
     for text, gap in pieces(vo):
         if text:
-            a = tts.say(text)
+            a = stretch(tts.say(text), tempo)
             sents.append({"text": text, "start": t, "end": t + len(a) / SR})
             words += estimate_words(text, t, t + len(a) / SR)
             parts.append(a)
@@ -276,6 +393,274 @@ def narrate(tts: Kokoro, vo: str) -> tuple[np.ndarray, list[dict], list[dict]]:
         t += gap
     mono = np.concatenate(parts) if parts else np.zeros(1, np.float32)
     return np.stack([mono, mono], axis=1), sents, words
+
+
+# ---------------------------------------------------------------- voices and lines
+class Voices:
+    """One TTS engine per voice of the episode (the single `voice` = None, `voices` keys), built on first use."""
+
+    def __init__(self, ep: dict, offline: bool):
+        self.ep, self.offline, self.engines = ep, offline, {}
+
+    def speak(self, who: str | None, text: str, tempo: float | None = None) -> tuple[np.ndarray, list[dict], list[dict]]:
+        """`tempo` (e.g. a line's own) overrides the voice's `tempo` (default 1)."""
+        v = voice_spec(self.ep, who)
+        if who not in self.engines:
+            self.engines[who] = Kokoro(v) if v["engine"] == "kokoro" else Eleven(v, self.offline)
+        tempo = tempo if tempo is not None else v.get("tempo")
+        tts, tempo = self.engines[who], float(tempo if tempo is not None else 1.0)
+        if isinstance(tts, Kokoro):  # Kokoro has no audio tags: they would be read out
+            return narrate(tts, AUDIO_TAG.sub(" ", text), tempo)
+        return narrate_eleven(tts, text, tempo)
+
+
+def validate_voices(ep: dict) -> None:
+    """Fails before any synthesis on a malformed `voice` / `voices` / shot `lines`."""
+    errors = []
+    lo, hi = TEMPO_RANGE
+
+    def tempo_ok(v, where: str) -> None:
+        if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi):
+            errors.append(f"{where}.tempo must be a number in {lo}..{hi} (got {v!r})")
+
+    voice, voices = ep.get("voice"), ep.get("voices")
+    if voice is not None and (not isinstance(voice, dict) or voice.get("engine") not in ENGINES):
+        errors.append(f"unsupported voice engine: {voice.get('engine') if isinstance(voice, dict) else voice!r}")
+    elif voice is not None:
+        tempo_ok(voice.get("tempo"), "voice")
+    if voices is not None and not isinstance(voices, dict):
+        errors.append("voices must be an object {name: voice}")
+    voices = voices if isinstance(voices, dict) else {}
+    for name, v in voices.items():
+        if not isinstance(v, dict) or v.get("engine") not in ENGINES:
+            errors.append(f"voices.{name}: engine must be one of {', '.join(ENGINES)}")
+        else:
+            tempo_ok(v.get("tempo"), f"voices.{name}")
+    for s in ep["shots"]:
+        sid, lines = s["id"], s.get("lines")
+        if s.get("vo") and not s.get("dialogue") and voice is None:
+            errors.append(f"{sid}: vo needs the episode \"voice\"")
+        if lines is None:
+            continue
+        if not isinstance(lines, list) or not lines:
+            errors.append(f"{sid}: lines must be a non-empty list")
+            continue
+        if s.get("vo") or s.get("dialogue"):
+            errors.append(f"{sid}: a lines shot has no vo / dialogue")
+        for k, ln in enumerate(lines):
+            if not isinstance(ln, dict):
+                errors.append(f"{sid}: lines[{k}] must be {{who, text, gap}}")
+                continue
+            if ln.get("who") not in voices:
+                errors.append(f"{sid}: lines[{k}].who {ln.get('who')!r} is not in voices ({', '.join(voices) or 'none'})")
+            if not isinstance(ln.get("text"), str) or not PAUSE.sub("", ln["text"]).strip():
+                errors.append(f"{sid}: lines[{k}].text is empty")
+            gap = ln.get("gap")
+            if gap is not None and (isinstance(gap, bool) or not isinstance(gap, (int, float)) or gap < 0):
+                errors.append(f"{sid}: lines[{k}].gap must be a number >= 0 (got {gap!r})")
+            tempo_ok(ln.get("tempo"), f"{sid}: lines[{k}]")
+    if errors:
+        raise ValueError("invalid voices / lines:\n  " + "\n  ".join(errors))
+
+
+def speak_lines(voices: Voices, spec: list[dict]) -> tuple[np.ndarray, list[dict], list[dict], list[dict]]:
+    """A `lines` shot: each line in its own voice, one after the other with `gap` s of silence before every line but
+    the first. Returns (stereo audio, sentences, words, lines), timed inside the audio; all carry `who`, lines also
+    their mono audio (`audio`) for the mouth shapes."""
+    parts, sents, words, lines, n = [], [], [], [], 0
+    for k, ln in enumerate(spec):
+        if k:
+            gap = np.zeros((int(round(float(ln["gap"] if ln.get("gap") is not None else LINE_GAP) * SR)), 2), np.float32)
+            parts.append(gap)
+            n += len(gap)
+        a, ss, ws = voices.speak(ln["who"], ln["text"], ln.get("tempo"))
+        t, who = n / SR, ln["who"]
+        sents += [{**x, "start": t + x["start"], "end": t + x["end"], "who": who} for x in ss]
+        words += [{**x, "start": t + x["start"], "end": t + x["end"], "who": who} for x in ws]
+        lines.append({"who": who, "text": untag(ln["text"]),
+                      "start": t, "end": t + len(a) / SR, "audio": a[:, 0]})
+        parts.append(a)
+        n += len(a)
+    return np.concatenate(parts), sents, words, lines
+
+
+# ---------------------------------------------------------------- mouth shapes (lip sync)
+RHUBARB_ARGS = ["-f", "json", "--extendedShapes", "GHX", "-q"]
+MOUTH_HOP = 0.04  # loudness fallback frame (s)
+
+
+@functools.lru_cache(maxsize=None)
+def rhubarb_exe() -> Path | None:
+    """RHUBARB_PATH or the copy araclar/rhubarb_kur.py installed; None (warned once) when there is none."""
+    env = os.environ.get("RHUBARB_PATH")
+    if env:
+        if not Path(env).is_file():
+            raise FileNotFoundError(f"RHUBARB_PATH is not a file: {env}")
+        return Path(env)
+    name = "rhubarb.exe" if os.name == "nt" else "rhubarb"
+    hits = sorted(p for p in RHUBARB_BIN.rglob(name) if p.is_file()) if RHUBARB_BIN.exists() else []
+    if not hits:
+        print("WARNING: Rhubarb Lip Sync not found (install: python -X utf8 araclar/rhubarb_kur.py, or set "
+              "RHUBARB_PATH); mouth shapes are estimated from loudness")
+        return None
+    return hits[0]
+
+
+def envelope_mouth(audio: np.ndarray) -> list[list]:
+    """Rough mouth shapes from loudness: X (closed) under a threshold, then B / C / D as the voice gets louder."""
+    hop = int(MOUTH_HOP * SR)
+    n = len(audio) // hop
+    if not n:
+        return [[0.0, "X"]]
+    rms = np.sqrt(np.mean(audio[:n * hop].reshape(n, hop) ** 2, axis=1))
+    rms = np.convolve(rms, np.ones(3) / 3, mode="same")
+    level = rms / max(float(np.percentile(rms, 95)), 1e-9)
+    out = []
+    for i, shape in enumerate(np.select([level < 0.12, level < 0.4, level < 0.75], ["X", "B", "C"], "D")):
+        if not out or out[-1][1] != shape:
+            out.append([round(i * MOUTH_HOP, 3), str(shape)])
+    return out
+
+
+def mouth_cues(audio: np.ndarray, text: str) -> list[list]:
+    """Mouth shapes of one line (mono at SR) as [[t, shape], ...], t in s from the line start. Rhubarb results are
+    cached by audio + text in cache/rhubarb/."""
+    exe = rhubarb_exe()
+    if exe is None:
+        return envelope_mouth(audio)
+    pcm = (np.clip(audio, -1, 1) * 32767).astype("<i2")
+    key = hashlib.sha256(pcm.tobytes() + json.dumps([text, RHUBARB_ARGS], ensure_ascii=False).encode()).hexdigest()[:16]
+    p = RHUBARB_CACHE / f"{key}.json"
+    if not p.exists():
+        with tempfile.TemporaryDirectory() as d:
+            wav, txt, out = Path(d) / "line.wav", Path(d) / "line.txt", Path(d) / "mouth.json"
+            sf.write(wav, pcm, SR, subtype="PCM_16")
+            txt.write_text(text, encoding="utf-8")
+            r = subprocess.run([str(exe), *RHUBARB_ARGS, "-d", str(txt), "-o", str(out), str(wav)],
+                               capture_output=True, text=True)
+            if r.returncode:
+                raise RuntimeError(f"rhubarb failed on {text!r}: {(r.stderr or r.stdout).strip()[-500:]}")
+            cues = json.loads(out.read_text(encoding="utf-8"))["mouthCues"]
+        RHUBARB_CACHE.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(cues), encoding="utf-8")
+    return [[c["start"], c["value"]] for c in json.loads(p.read_text(encoding="utf-8"))]
+
+
+# ---------------------------------------------------------------- sound effects
+SFX_BUILTIN = {"boom": 0.05, "sting": 0.05, "keys": 0.2}  # synthesised effect -> default `at` (s from the shot start)
+SFX_EXT = (".wav", ".mp3", ".ogg")
+KEYS_LEN = 2.2  # typing burst length (s)
+
+
+def sfx_items(s: dict) -> list[dict]:
+    """Shot `sfx` (name or list of name | {name, at, gain}) -> [{name, ...}]."""
+    v = s.get("sfx")
+    if not v:
+        return []
+    return [{"name": x} if isinstance(x, str) else x for x in (v if isinstance(v, list) else [v])]
+
+
+def is_word_ref(v) -> bool:
+    return isinstance(v, dict) and isinstance(v.get("word"), str) and set(v) <= {"word", "delay", "nth"}
+
+
+def word_key(s: str) -> str:
+    """Same matching key as compose.js wordKey (case-insensitive, punctuation ignored)."""
+    return re.sub(r"[^a-z0-9']", "", s.lower().replace("\u2018", "'").replace("\u2019", "'"))
+
+
+def sfx_file(name: str, media: Path) -> Path | None:
+    """Effect file: the episode's <media_dir>/sfx/ first, then the workspace sfx/; a name without an extension is
+    tried with each of SFX_EXT. Names stay inside those folders (sub-folders allowed, `..` / absolute paths are not)."""
+    names = [name] + ([name + e for e in SFX_EXT] if not Path(name).suffix else [])
+    for d in (media / "sfx", SFX_LIB):
+        root = d.resolve()
+        for x in names:
+            f = (d / x).resolve()
+            if f.is_relative_to(root) and f.is_file():
+                return f
+    return None
+
+
+def validate_sfx(ep: dict, media: Path) -> dict[str, Path]:
+    """Fails before any synthesis on malformed `sfx` or an unknown effect name. Returns {file effect name: path}."""
+    errors, files = [], {}
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
+    for s in ep["shots"]:
+        if s.get("sfx") and not isinstance(s["sfx"], (str, list)):
+            errors.append(f"{s['id']}: sfx must be a name or a list")
+            continue
+        for k, x in enumerate(sfx_items(s)):
+            where = f"{s['id']}: sfx[{k}]"
+            if not isinstance(x, dict) or not isinstance(x.get("name"), str) or not x["name"]:
+                errors.append(f"{where} must be a name or {{name, at, gain}}")
+                continue
+            if set(x) - {"name", "at", "gain"}:
+                errors.append(f"{where}: unknown field(s) {', '.join(sorted(set(x) - {'name', 'at', 'gain'}))}")
+            at = x.get("at")
+            if at is not None and not num(at) and not is_word_ref(at):
+                errors.append(f"{where}.at must be seconds from the shot start or {{word, delay, nth}}")
+            elif is_word_ref(at) and (not num(at.get("delay", 0)) or not isinstance(at.get("nth", 1), int)
+                                      or isinstance(at.get("nth", 1), bool) or at.get("nth", 1) < 1):
+                errors.append(f"{where}.at: delay must be a number and nth an integer >= 1")
+            if x.get("gain") is not None and not num(x["gain"]):
+                errors.append(f"{where}.gain must be a number (dB)")
+            name = x["name"]
+            if name in SFX_BUILTIN or name in files:
+                continue
+            f = sfx_file(name, media)
+            if f is None:
+                errors.append(f"{where}: unknown effect {name!r} (built-in: {', '.join(SFX_BUILTIN)}; files: "
+                              f"{media / 'sfx'}, {SFX_LIB})")
+            else:
+                files[name] = f
+    if errors:
+        raise ValueError("invalid sfx:\n  " + "\n  ".join(errors))
+    return files
+
+
+def sfx_at(x: dict, s: dict) -> float:
+    """Video time of effect `x` of timeline shot `s`; word refs as in compose.js (n-th occurrence's start + delay)."""
+    at = x.get("at")
+    if at is None:
+        return s["start"] + SFX_BUILTIN.get(x["name"], 0.0)
+    if not is_word_ref(at):
+        return s["start"] + at
+    key, nth = word_key(at["word"]), at.get("nth", 1)
+    hits = [w for w in s.get("words", []) if word_key(w["w"]) == key]
+    if not key or len(hits) < nth:
+        raise ValueError(f"shot {s['id']} (sfx {x['name']}): word {at['word']!r}{f' (nth {nth})' if nth > 1 else ''} "
+                         f"is not in the narration ({len(hits)} occurrence{'' if len(hits) == 1 else 's'})")
+    return hits[nth - 1]["start"] + at.get("delay", 0.0)
+
+
+def place(buf: np.ndarray, clip: np.ndarray, at: float, gain: float) -> None:
+    """add() that also takes a start before 0 (the clip's head is cut off)."""
+    if at < 0:
+        clip, at = clip[int(round(-at * SR)):], 0.0
+    add(buf, clip, at, gain)
+
+
+def mix_sfx(fx: np.ndarray, shots: list[dict], by_id: dict, files: dict[str, Path]) -> None:
+    """Every shot's effects into `fx`; all times are resolved (and checked) before anything is mixed."""
+    placed = [(s, x, sfx_at(x, s)) for s in shots for x in sfx_items(by_id[s["id"]])]
+    rng, decoded = np.random.default_rng(7), {}
+    for s, x, t in placed:
+        name, gain = x["name"], db(x["gain"] if x.get("gain") is not None else 0.0)
+        if name == "boom":
+            place(fx, boom(), t, 0.5 * gain)
+        elif name == "sting":
+            place(fx, sting(), t, 0.8 * gain)
+        elif name == "keys":
+            # default: the old burst, start + 0.2 .. start + 2.4 (written as before so old builds stay bit-identical)
+            stop = min(s["end"], s["start"] + 2.4 if x.get("at") is None else t + KEYS_LEN)
+            while t < stop:
+                place(fx, key_click(rng), t, 0.45 * gain)
+                t += rng.uniform(0.06, 0.14)
+        else:
+            if name not in decoded:
+                decoded[name] = decode(files[name])
+            place(fx, decoded[name], t, gain)
 
 
 # ---------------------------------------------------------------- show dialogue
@@ -575,23 +960,26 @@ def render_music(ep: dict, lib: dict, shots: list[dict], vo_lufs: float, total: 
     return music, report
 
 
-def offline_check(ep: dict, tts: Eleven) -> None:
-    """--offline: every ElevenLabs chunk must already be in cache/eleven; fails before anything is synthesised."""
-    missing = [(s["id"], t) for s in ep["shots"] if s.get("vo") for t, _ in chunks(s["vo"]) if t and not tts.cached(t)]
+def offline_check(ep: dict) -> None:
+    """--offline: every ElevenLabs chunk (every voice) must already be in cache/eleven; fails before anything is
+    synthesised."""
+    missing = [(sid, who, tts, t) for sid, who, tts, t in eleven_chunks(ep) if not tts.cached(t)]
     if missing:
         raise RuntimeError(f"--offline: {len(missing)} ElevenLabs chunk(s) not in cache/eleven (nothing synthesised, "
-                           f"no API call made; {sum(len(t) for _, t in missing) * tts.rate:.0f} credits to build them):\n  "
-                           + "\n  ".join(f"{sid}: {t!r}" for sid, t in missing))
+                           f"no API call made; {sum(len(t) * tts.rate for _, _, tts, t in missing):.0f} credits to "
+                           "build them):\n  " + "\n  ".join(f"{sid}{f' ({who})' if who else ''}: {t!r}"
+                                                             for sid, who, _, t in missing))
 
 
-def placeholder_check(ep: dict, tts: Eleven) -> None:
+def placeholder_check(ep: dict) -> None:
     """Shots marked "placeholder" (stand-in personal lines) must not spend ElevenLabs credits; cached chunks pass."""
-    held = [(s["id"], t) for s in ep["shots"] if s.get("placeholder") and s.get("vo") and not s.get("dialogue")
-            for t, _ in chunks(s["vo"]) if t and not tts.cached(t)]
+    marked = {s["id"] for s in ep["shots"] if s.get("placeholder")}
+    held = [(sid, who, t) for sid, who, tts, t in eleven_chunks(ep, marked) if not tts.cached(t)]
     if held:
         raise RuntimeError(f"{len(held)} ElevenLabs chunk(s) belong to \"placeholder\" shots (nothing synthesised, no API "
                            "call made). Replace the line with the channel owner's own and remove \"placeholder\", "
-                           "or draft with voice.engine \"kokoro\":\n  " + "\n  ".join(f"{sid}: {t!r}" for sid, t in held))
+                           "or draft with voice.engine \"kokoro\":\n  "
+                           + "\n  ".join(f"{sid}{f' ({who})' if who else ''}: {t!r}" for sid, who, t in held))
 
 
 PEAK_RATE = 100  # peaks.json bins per second
@@ -611,25 +999,22 @@ def main(ep_path: str):
     ep = json.loads(ep_file.read_text(encoding="utf-8"))
     out_dir = ROOT / "build" / ep["id"]
     out_dir.mkdir(parents=True, exist_ok=True)
+    validate_voices(ep)
     if "--cost" in sys.argv[2:]:
         cost_report(ep)
         return
-    engine = ep["voice"]["engine"]
-    if engine not in ("kokoro", "elevenlabs"):
-        raise ValueError(f"unsupported voice engine: {engine}")
     offline = "--offline" in sys.argv[2:]
-    tts = Kokoro(ep["voice"]) if engine == "kokoro" else Eleven(ep["voice"], offline)
-    if engine == "elevenlabs":
-        placeholder_check(ep, tts)
-        if offline:
-            offline_check(ep, tts)
+    placeholder_check(ep)
+    if offline:
+        offline_check(ep)
     lib = validate_music(ep)
     media = ep_file.parent / ep.get("media_dir", "media")
     validate_dialogue(ep, media)
-    speak = narrate if engine == "kokoro" else narrate_eleven
+    sfx_files = validate_sfx(ep, media)
+    voices = Voices(ep, offline)
 
-    # clips: per-shot audio that sets the shot length (narration, or the show's own dialogue)
-    clips, sents, words = {}, {}, {}
+    # clips: per-shot audio that sets the shot length (narration, lines, or the show's own dialogue)
+    clips, sents, words, lines = {}, {}, {}, {}
     dialogue = {}  # shot id -> (padded clip, actual pre s, core start sample, core end sample)
     for s in ep["shots"]:
         if s.get("dialogue"):
@@ -638,8 +1023,10 @@ def main(ep_path: str):
             clips[s["id"]], pre, i0, i1 = dialogue[s["id"]]
             sents[s["id"]] = [{"text": d["text"], "start": pre, "end": i1 / SR, "speaker": d.get("speaker")}]
             words[s["id"]] = estimate_words(d["text"], pre, i1 / SR)
+        elif s.get("lines"):
+            clips[s["id"]], sents[s["id"]], words[s["id"]], lines[s["id"]] = speak_lines(voices, s["lines"])
         elif s.get("vo"):
-            clips[s["id"]], sents[s["id"]], words[s["id"]] = speak(tts, s["vo"])
+            clips[s["id"]], sents[s["id"]], words[s["id"]] = voices.speak(None, s["vo"])
     shots = build_timeline(ep, clips)
     by_id = {s["id"]: s for s in ep["shots"]}
     audible_end = 0.0
@@ -647,7 +1034,17 @@ def main(ep_path: str):
         if s["vo_start"] is None:
             continue
         s["words"] = [{"w": w["w"], "start": round(s["vo_start"] + w["start"], 4),
-                       "end": round(s["vo_start"] + w["end"], 4)} for w in words[s["id"]]]
+                       "end": round(s["vo_start"] + w["end"], 4), **({"who": w["who"]} if "who" in w else {})}
+                      for w in words[s["id"]]]
+        if s["id"] in lines:  # mouth shapes per line (Rhubarb, or estimated from loudness), in video time
+            s["lines"] = []
+            for ln in lines[s["id"]]:
+                t0, t1 = s["vo_start"] + ln["start"], s["vo_start"] + ln["end"]
+                mouth = [[round(t0 + t, 4), shape] for t, shape in mouth_cues(ln["audio"], ln["text"])]
+                if mouth[-1][1] != "X":
+                    mouth.append([round(t1, 4), "X"])
+                s["lines"].append({"who": ln["who"], "text": ln["text"], "start": round(t0, 4), "end": round(t1, 4),
+                                   "mouth": mouth})
         if s["id"] in dialogue:
             d, pre = by_id[s["id"]]["dialogue"], dialogue[s["id"]][1]
             if s["vo_start"] < -1e-9:
@@ -689,18 +1086,7 @@ def main(ep_path: str):
             add(vo, clips[s["id"]], s["vo_start"])
 
     fx = np.zeros((n, 2), np.float32)
-    rng = np.random.default_rng(7)
-    for s in shots:
-        kind = by_id[s["id"]].get("sfx")
-        if kind == "boom":
-            add(fx, boom(), s["start"] + 0.05, 0.5)
-        elif kind == "sting":
-            add(fx, sting(), s["start"] + 0.05, 0.8)
-        elif kind == "keys":
-            t = s["start"] + 0.2
-            while t < min(s["end"], s["start"] + 2.4):
-                add(fx, key_click(rng), t, 0.45)
-                t += rng.uniform(0.06, 0.14)
+    mix_sfx(fx, shots, by_id, sfx_files)
 
     vo_mix = vo * (0.5 / max(1e-6, np.abs(vo).max()))
     # no narration at all (a project of clips / show dialogue only): effects, dialogue and music are levelled against
@@ -736,9 +1122,10 @@ def main(ep_path: str):
                 "duration": total, "frames": frames, "shots": shots}
     (out_dir / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # sentence timings in video time: used later for music back-timing and captions (dialogue lines carry "speaker")
+    # sentence timings in video time: used later for music back-timing and captions (dialogue lines carry "speaker",
+    # `lines` sentences "who")
     narration = [{"shot": s["id"], "text": x["text"], "start": s["vo_start"] + x["start"], "end": s["vo_start"] + x["end"],
-                  **({"speaker": x["speaker"]} if x.get("speaker") else {})}
+                  **({"speaker": x["speaker"]} if x.get("speaker") else {}), **({"who": x["who"]} if x.get("who") else {})}
                  for s in shots if s["vo_start"] is not None for x in sents[s["id"]]]
     (out_dir / "narration.json").write_text(json.dumps(narration, ensure_ascii=False, indent=2), encoding="utf-8")
 

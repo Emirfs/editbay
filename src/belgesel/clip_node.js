@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { clipFrames } from './clip_frames.js';
 import { H, W } from './look.js';
 
-const FRAME_BYTES = W * H * 4;
 const SINEMA_LUT = join(import.meta.dir, '../../assets/luts/sinema.cube');
 /** A path as an ffmpeg filter option value (drive colon escaped, quoted for spaces). */
 const ffPath = (p) => `'${p.replace(/\\/g, '/').replace(/:/g, '\\:')}'`;
@@ -60,10 +59,12 @@ export function gradeFilter(grade, expo = 0) {
   return typeof f === 'function' ? f(expo) : f;
 }
 
-/** Sequential rawvideo reader: frames k0, k0+1, ... of a clip, already scaled, cropped and graded. */
+/** Sequential rawvideo reader: frames k0, k0+1, ... of a clip, already scaled (cover), cropped to the current frame
+ *  size (look.js W x H at construction) and graded. */
 class ClipStream {
   constructor(file, start, rate, fps, grade, k0, expo = 0) {
     this.k = k0; // index of the next frame this stream yields
+    this.bytes = W * H * 4; // one frame
     this.chunks = [];
     this.size = 0;
     this.ended = false;
@@ -83,7 +84,7 @@ class ClipStream {
     this.proc.stdout.on('data', (b) => {
       this.chunks.push(b);
       this.size += b.length;
-      if (this.size > FRAME_BYTES * 4) this.proc.stdout.pause();
+      if (this.size > this.bytes * 4) this.proc.stdout.pause();
       this.wake?.();
     });
     this.proc.stdout.on('end', () => { this.ended = true; this.wake?.(); });
@@ -91,18 +92,19 @@ class ClipStream {
 
   /** Next frame as a Buffer, or null at the end of the file. */
   async next() {
-    while (this.size < FRAME_BYTES && !this.ended) {
+    const n = this.bytes;
+    while (this.size < n && !this.ended) {
       this.proc.stdout.resume();
       await new Promise((r) => { this.wake = r; });
       this.wake = null;
     }
-    if (this.size < FRAME_BYTES) return null;
+    if (this.size < n) return null;
     const all = this.chunks.length === 1 ? this.chunks[0] : Buffer.concat(this.chunks);
-    const frame = all.subarray(0, FRAME_BYTES);
-    const rest = all.subarray(FRAME_BYTES);
+    const frame = all.subarray(0, n);
+    const rest = all.subarray(n);
     this.chunks = rest.length ? [Buffer.from(rest)] : [];
     this.size = rest.length;
-    if (this.size <= FRAME_BYTES * 4) this.proc.stdout.resume();
+    if (this.size <= n * 4) this.proc.stdout.resume();
     this.k++;
     return frame;
   }
@@ -128,7 +130,7 @@ export async function prepareClip(mediaDir, props, t, fps, shotId) {
   const k = Math.max(0, Math.round(t * fps));
   if (k === c.shown) return;
   // at end of file, moving forward only holds the last frame: no point restarting the decoder past the end
-  if (c.stream?.ended && c.stream.size < FRAME_BYTES && k > c.stream.k && c.have) { c.shown = k; return; }
+  if (c.stream?.ended && c.stream.size < c.stream.bytes && k > c.stream.k && c.have) { c.shown = k; return; }
   if (c.stream && c.stream.k <= k && k - c.stream.k < 2 * fps) {
     // keep reading forward
   } else {

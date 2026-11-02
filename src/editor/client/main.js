@@ -13,6 +13,7 @@ import {
 } from './store.js';
 import { setVoicePeaks } from '../../belgesel/stick.js';
 import { Timeline } from './timeline.js';
+import { loadImages, reloadToonAssets } from './videos.js';
 import { h, isTyping, timecode, toast } from './ui.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -67,15 +68,17 @@ async function start() {
   });
 
   // ---------------------------------------------------------------------------------------------------------------
-  // layout: the viewer keeps 16:9 inside its box
+  // layout: the viewer keeps the frame's aspect (16:9 or 9:16, the canvas size) inside its box
   // ---------------------------------------------------------------------------------------------------------------
   const box = $('#viewer'), frame = $('#viewer .frame');
-  new ResizeObserver(() => {
-    const r = box.getBoundingClientRect();
-    const w = Math.min(r.width - 16, ((r.height - 16) * 16) / 9);
-    frame.style.width = `${Math.max(160, w)}px`;
-    frame.style.height = `${Math.max(90, (w * 9) / 16)}px`;
-  }).observe(box);
+  const fitViewer = () => {
+    const r = box.getBoundingClientRect(), a = canvas.width / canvas.height;
+    const w = Math.max(90 * a, Math.min(r.width - 16, (r.height - 16) * a)); // at least 90 px high
+    frame.style.width = `${w}px`;
+    frame.style.height = `${w / a}px`;
+  };
+  new ResizeObserver(fitViewer).observe(box);
+  player.onResize = fitViewer;
 
   // tabs
   const tabs = [...document.querySelectorAll('.tabs button')];
@@ -259,6 +262,13 @@ async function start() {
     media: async () => {
       await refresh();
       mediaTab.render();
+    },
+    toon: async (d) => {
+      reloadToonAssets(d.changed ?? []);
+      if (store.comp) await loadImages(store.comp).catch((e) => toast(e.message));
+      timeline.clearThumbs?.();
+      timeline.rebuild();
+      player.invalidate();
     },
   }, (ok, reconnected) => {
     connEl.hidden = ok;

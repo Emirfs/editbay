@@ -1,9 +1,18 @@
-// Shared look of the horizontal documentary format (siyaset channel): 1920x1080 frame, palette, fonts, film grain.
+// Shared look of the documentary format (siyaset channel): frame size, palette, fonts, film grain.
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
 import { join } from 'node:path';
 import { clamp, rng } from '../lib/util.js';
 
-export const W = 1920, H = 1080;
+/** Frame size: 1920x1080 (default) or 1080x1920 (9:16, Shorts). Live bindings: read W/H at draw time, never cache
+ *  them at import; createComposition (and every renderAt) calls setFrame with the episode's size. W/H-sized caches
+ *  elsewhere compare their canvas size with W/H and rebuild. */
+export let W = 1920, H = 1080;
+export const FRAME_SIZES = ['1920x1080', '1080x1920'];
+export function setFrame(w, h) {
+  if (!FRAME_SIZES.includes(`${w}x${h}`)) throw new Error(`frame size must be ${FRAME_SIZES.join(' or ')} (got ${w}x${h})`);
+  W = w;
+  H = h;
+}
 
 /** Black-grey with one accent (red); paper tones only for on-screen documents. */
 export const P = {
@@ -87,7 +96,8 @@ export function grain(ctx, f, amount = 0.1, flickerMax = 0.035) {
 }
 
 export function vignette(ctx, strength = 0.75) {
-  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 1.05);
+  const R = Math.min(W, H); // the short side: the same falloff in 16:9 and 9:16
+  const g = ctx.createRadialGradient(W / 2, H / 2, R * 0.35, W / 2, H / 2, R * 1.05);
   g.addColorStop(0, 'rgba(0,0,0,0)');
   g.addColorStop(1, `rgba(0,0,0,${strength})`);
   ctx.fillStyle = g;

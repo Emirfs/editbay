@@ -5,9 +5,11 @@
   "scripts": {
     "editor": "bun src/editor/server.js",
     "render": "bun src/belgesel/main.js",
+    "toon-lab": "bun src/belgesel/toon/lab.js",
     "liste": "bun src/cli.js liste",
     "yeni": "bun src/cli.js yeni",
     "kur": "bun src/cli.js kur",
+    "sfx": "bun src/cli.js sfx",
     "analiz": "bun src/cli.js analiz",
     "yorumlar": "bun src/cli.js yorumlar",
     "kaydet": "bun src/cli.js kaydet",

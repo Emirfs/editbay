@@ -32,7 +32,7 @@ export const api = {
   deleteComment: (id) => call('DELETE', `/api/comments/${encodeURIComponent(id)}`),
 };
 
-const EVENTS = ['episode', 'timeline', 'audio', 'comments', 'analysis', 'lint', 'build', 'code', 'proxy', 'media'];
+const EVENTS = ['episode', 'timeline', 'audio', 'comments', 'analysis', 'lint', 'build', 'code', 'proxy', 'media', 'toon'];
 
 /** PUT a File into the episode's media folder (XHR for upload progress); onProgress(0..1). -> { ok, status, data } */
 export function uploadMedia(file, onProgress) {

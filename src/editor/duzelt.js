@@ -60,7 +60,7 @@ const inOf = (g) => g.p.props.in ?? 0;
 const outOf = (g) => inOf(g) + (g.end - g.start) * rate(g);
 /** Largest confident face (frame fractions) in the source at time t, or null. */
 function faceAt(src, t) {
-  const faces = facesAt(analysis.yuzler?.[src], t);
+  const faces = facesAt(analysis.yuzler?.[src], t, comp);
   if (!faces?.length) return null;
   return faces.reduce((a, b) => (b.w * b.h * b.score > a.w * a.h * a.score ? b : a));
 }

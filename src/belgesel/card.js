@@ -25,7 +25,7 @@ GlobalFonts.registerFromPath(join(FONTS, 'LibreBaskerville-Italic.ttf'), 'Libre 
 
 const INK = '236,228,214';
 const ACCENT = '#FF5A36';
-const BAR = (H - W / 2.39) / 2; // letterbox bar height
+const bar = () => (H - W / 2.39) / 2; // letterbox bar height
 const SAFE = 140; // side margin
 export const CARD_POS = ['center', 'lowerLeft', 'upperCenter'];
 export const CARD_ROLES = ['kicker', 'title', 'quote', 'by', 'rule'];
@@ -122,7 +122,7 @@ export function drawCard(ctx, plan, t, d, { cont = false, keep = false } = {}) {
     ctx.fillRect(0, 0, W, H);
   }
   if (plan.letterbox) {
-    const b = BAR * end * (cont ? 1 : ease.inOut(seg(t, plan.start, plan.start + 0.5)));
+    const b = bar() * end * (cont ? 1 : ease.inOut(seg(t, plan.start, plan.start + 0.5)));
     if (b > 0) {
       ctx.fillStyle = 'rgb(6,6,7)';
       ctx.fillRect(-W, -H, 3 * W, H + b);

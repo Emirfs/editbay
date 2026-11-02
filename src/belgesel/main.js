@@ -20,9 +20,9 @@ import { dirname, join, resolve } from 'node:path';
 import { findEpisodeDir, ROOT } from '../lib/workspace.js';
 import { prepareClip, releaseClip } from './clip_node.js';
 import { createComposition, MEDIA_TYPES } from './compose.js';
-import { H, W } from './look.js';
 import { loadMedia } from './media_node.js';
 import { setVoicePeaks } from './stick.js';
+import { loadToonAssets } from './toon/load_node.js';
 
 function parseArgs(argv) {
   const out = { _: [] };
@@ -45,7 +45,7 @@ const readJson = (file) => {
 };
 const ep = readJson(join(epDir, 'episode.json'));
 const tl = readJson(join(buildDir, 'timeline.json'));
-const { fps, shots, segs, segIndexAt, renderAt } = createComposition(ep, tl);
+const { fps, width: W, height: H, shots, segs, segIndexAt, renderAt } = createComposition(ep, tl); // frame: 16:9 or 9:16
 const mediaDir = resolve(epDir, ep.media_dir ?? 'media'); // relative to the episode folder, or absolute
 // stick shots open their mouths from the narration / dialogue envelope (build_essay's peaks.json)
 if (existsSync(join(buildDir, 'peaks.json'))) setVoicePeaks(readJson(join(buildDir, 'peaks.json')));
@@ -106,6 +106,7 @@ await loadMedia(
   segs.filter((g) => g.p.type === 'photo' || g.p.type === 'drawing')
     .map((g) => ({ kind: g.p.type, src: g.p.props.src, shot: g.s.id, grade: g.p.props.grade })),
 );
+await loadToonAssets(mediaDir, segs.filter((g) => g.p.type === 'toon').map((g) => ({ shot: g.s.id, props: g.p.props })));
 
 /** Async per-frame preparation: decode the clip frame for time T, stop decoders of clips that are off screen. */
 let liveProps = null;

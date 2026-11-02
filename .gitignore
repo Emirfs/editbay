@@ -15,3 +15,5 @@ out/
 muzik/
 *.part
 *.tmp-*
+/sfx/
+araclar/bin/

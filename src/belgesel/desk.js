@@ -213,7 +213,8 @@ function gradePixels(d, night) {
 /** W×H wallpaper canvas (blurred, graded, darkened toward the bottom). Bun: from assets/desk/hill-dawn.jpg;
  *  browser editor: a drawn dusk gradient. */
 function wallpaper(kind) {
-  if (wallCache[kind]) return wallCache[kind];
+  const key = `${kind}:${W}x${H}`;
+  if (wallCache[key]) return wallCache[key];
   const night = kind === 'night';
   const c = createCanvas(W, H), g = c.getContext('2d');
   const px = typeof Bun !== 'undefined' ? stillPixels() : null;
@@ -231,7 +232,7 @@ function wallpaper(kind) {
   const k = night ? 1.15 : 1;
   v.addColorStop(0, `rgba(8,10,14,${0.46 * k})`); v.addColorStop(0.5, `rgba(8,10,14,${0.5 * k})`); v.addColorStop(1, `rgba(6,7,9,${Math.min(0.9, 0.74 * k)})`);
   g.fillStyle = v; g.fillRect(0, 0, W, H);
-  return (wallCache[kind] = c);
+  return (wallCache[key] = c);
 }
 
 function stillPixels() {
@@ -769,7 +770,7 @@ let surface = null, glow = null;
 /** Draw the whole desk opaque over the W×H frame. `frame` = { canvas, sx, sy, sw, sh } for the player window. */
 export function drawDesk(ctx, t, d, spec, frame = null) {
   const scale = spec.scale ?? 1.25, LW = W / scale, LH = H / scale;
-  surface ??= createCanvas(W, H);
+  if (surface?.width !== W || surface?.height !== H) { surface = createCanvas(W, H); glow = null; }
   const g = surface.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;

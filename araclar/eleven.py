@@ -72,12 +72,13 @@ def transcribe(wav: bytes, language: str = "tr") -> str:
     return path.read_text(encoding="utf-8")
 
 
-def sound_effect(prompt: str, duration: float, loop: bool = False, prompt_influence: float = 0.5) -> Path:
+def sound_effect(prompt: str, duration: float | None, loop: bool = False, prompt_influence: float = 0.5) -> Path:
+    """Generated effect (mp3, cached by the request); duration None = the model picks it."""
     payload = {"text": prompt, "duration_seconds": duration, "loop": loop,
                "prompt_influence": prompt_influence, "output_format": "mp3_44100_128"}
     path = _cache_path("sfx", payload, "mp3")
     if not path.exists():
-        body = {k: v for k, v in payload.items() if k != "output_format"}
+        body = {k: v for k, v in payload.items() if k != "output_format" and v is not None}
         r = _post(f"{API}/sound-generation", body, {"output_format": payload["output_format"]})
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(r.content)

@@ -904,7 +904,7 @@ const fillWorld = (ctx, color, y0 = -3000, y1 = 4000) => { ctx.fillStyle = color
 
 let grainTiles = null;
 function grainFinish(ctx, S) {
-  if (!grainTiles) {
+  if (grainTiles?.[0].width !== W / 2 || grainTiles[0].height !== H / 2) {
     const r = rng(8);
     grainTiles = Array.from({ length: 4 }, () => {
       const g = createCanvas(W / 2, H / 2), gc = g.getContext('2d'), img = gc.createImageData(W / 2, H / 2);
@@ -2485,7 +2485,7 @@ function note(ctx, n, S) {
 // ---------------------------------------------------------------------------------------------- hologram compositing
 let holo = null;
 function hologram(ctx, R, a, camApply) {
-  holo ??= { buf: createCanvas(W, H), small: createCanvas(W / 8, H / 8) };
+  if (holo?.buf.width !== W || holo.buf.height !== H) holo = { buf: createCanvas(W, H), small: createCanvas(W / 8, H / 8) };
   const { buf, small } = holo, g = buf.getContext('2d');
   const color = a.hologram.color ?? '#ff5fb4';
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -2528,7 +2528,7 @@ const figOpts = (a, R) => ({
   hair: a.hair !== undefined ? a.hair : R.P.costume === 'tylerJacket' ? 'tyler' : null,
   badge: R.P.badge, badgeU: R.P.badgeU, beard: a.beard,
 });
-const SCOPE_BAR = Math.round((H - W / 2.39) / 2); // letterbox bar height for 2.39:1
+const scopeBar = () => Math.round((H - W / 2.39) / 2); // letterbox bar height for 2.39:1
 
 function stick(ctx, t, d, p, T0 = 0) {
   const pl = plan(p), S = (p.clock ?? 0) + t, T = T0 + t;
@@ -2625,7 +2625,7 @@ function stick(ctx, t, d, p, T0 = 0) {
   if (p.fx?.rain) rainFall(ctx, S, p.fx.rain === true ? 1 : (p.fx.rain.amount ?? 1));
   for (const n of p.notes ?? []) if (n.screen) note(ctx, n, S);
   grainFinish(ctx, S);
-  if (p.frame === 'scope') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, SCOPE_BAR); ctx.fillRect(0, H - SCOPE_BAR, W, SCOPE_BAR); }
+  if (p.frame === 'scope') { const bar = scopeBar(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar); }
   ctx.restore();
 }
 

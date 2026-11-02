@@ -74,9 +74,58 @@ bun run kur benim-videom --cost   # kaç karakter/kredi, ne kadarı önbellekte
 bun run kur benim-videom          # üretir (önbellek: cache/eleven/, aynı metin bir daha kredi harcamaz)
 ```
 
+Birden çok sesle konuşan karakterler: üst düzeyde `"voices": {"ad": {voice ile aynı alanlar}}`, çekimde `vo` yerine
+`"lines": [{"who": "ad", "text": "...", "gap": 0.12}]`. Her replik kendi sesiyle ayrı üretilir; `--cost` krediyi ses
+başına gösterir. Ayrıntı: [`AGENTS.md`](AGENTS.md) ve `araclar/build_essay.py` başındaki açıklama.
+
+Oyunculuk için ElevenLabs ses etiketleri (`eleven_v4` / `eleven_v3`) metnin içine yazılır:
+`"[sighs] Dave. [deadpan] That's a lump of clay."`. Etiketler seslendirmeye gider ama kelime zamanlarına, altyazıya
+ve SRT'ye girmez; karakter olarak faturalanır (`--cost` bunları da sayar). Kokoro etiketleri okumaz, atılır.
+
+Konuşma hızı yerelde de ayarlanır: ses ayarına `"tempo": 1.12` (0,8-1,3; tek replik için `lines[].tempo`). Ses
+perdeyi koruyarak gerilir (ffmpeg `rubberband`, yoksa `atempo`); önbellekteki ses yeniden üretilmez, kredi harcanmaz.
+
+Dudak senkronu için [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) (ücretsiz, yerel):
+
+```bash
+python -X utf8 araclar/rhubarb_kur.py   # son sürümü indirip araclar/bin/rhubarb/ altına açar (ya da RHUBARB_PATH)
+```
+
+Kurulu değilse ağız şekilleri ses yüksekliğinden kabaca tahmin edilir (derleme uyarır).
+
 Müzik isteğe bağlıdır: parçaları `muzik/` klasörüne koy, `muzik/parcalar.json` = `{"tracks": [{"id", "file"}]}`,
 `episode.json` > `music` cue listesi (`araclar/build_essay.py` başındaki açıklama). Müzik anlatım altında otomatik
 kısılır.
+
+Efektler: çekimde `"sfx": ["boom", {"name": "squish.wav", "at": 1.2, "gain": -6}]`. Yerleşik `boom`, `sting`, `keys`
+sentezdir; diğer adlar dosyadır ve önce projenin `medya/sfx/` klasöründe, sonra çalışma alanının `sfx/` klasöründe
+aranır (wav, mp3, ogg). ElevenLabs ile efekt üretmek kredi harcar; komut önce tahmini krediyi basar, yalnızca `--onay`
+ile üretir: `bun run sfx <id> "cartoon squish" squish.wav --sure 1.5 --onay`.
+
+## Dikey video (Shorts) ve altyazı
+
+`episode.json` > `"width": 1080, "height": 1920` 9:16 dikey video üretir (varsayılan 1920x1080; başka boyut hata
+verir). Render, editör önizlemesi ve zaman çizelgesi küçük resimleri boyuta uyar. Eski çekim türleri 16:9 için
+tasarlanmıştır; dikey karede yalnızca genişliğe/yüksekliğe göre çizdikleri kadar yer kaplar.
+
+Kelime vurgulu, videoya gömülü altyazı: `"captions": {"style": "pop", "y": 0.62, "colors": {"<who>": "#ffd23f"}}`.
+Anlatımı olan her çekimde en fazla 3 kelimelik parçalar görünür, söylenen kelime konuşanın renginde büyüyüp küçülür.
+Metin Shorts arayüzünün güvenli alanında kalır; bir çekimi dışarıda bırakmak için çekime `"captions": false` yaz.
+
+### Kodla çizilen çizgi film
+
+`shot.type: "toon"`: medya klasöründeki JSON rigleri (kemik hiyerarşisi, SVG parça yolları, IK kollar/bacaklar,
+ağız/göz/kaş şekilleri, ifadeler) kod değiştirmeden canlandırır. `actors: [{who, rig: "rigs/karakter.json",
+x: 0.5, y: 0.8, keys: [[0, {expr: "neutral"}], [1, {expr: "happy", arms: {r: "wave"}}]]}]`.
+`bg` görsel/paralaks katmanları, akıcı `cam`, vektör `fx`, nesne rigleri `props`, üst durum satırı `status`,
+12 Hz pozlar `onTwos` desteklenir. Koyu kahverengi değişken kalınlıklı mürekkep, hafif kaymış düz renkler,
+cel gölge ve kâğıt dokusu; `who` konuşanın fonem ağızlarını ve kelime başı kafa/kaş vurgusunu izler.
+Sahne ve rig alanlarının tam sözleşmesi: `src/belgesel/toon/toon.js` başındaki açıklama.
+Rig, arka plan ve nesne dosyaları bölüm/seri medyasıdır; ortak klasör için `media_dir: "../seri/medya"` kullanılabilir.
+
+Rig inceleme: `bun run toon-lab <rig.json> [--out dir] [--bg resim] [--no-video]` → ifade/ağız model sayfası ve
+4 sn 1080x1920 yürüyüş/konuşma mp4'ü (`build/toon-lab/`). Sahne testi: `bun run toon-lab --scene spec.json
+--media <media_dir> --stills 0.5,2 [--timeline timeline.json]` veya `--video test.mp4 --dur 4`.
 
 ## Komutlar
 
@@ -92,6 +141,8 @@ kısılır.
 | `bun run yanitla <id> <yorum-id> --metin "..." [--durum yapildi\|soru] [--once <yedek>]` | AI yanıtı |
 | `bun run analiz <id>` | kaynak kliplerdeki kesmeler / yüzler / diyalog (`opencv-python`, `faster-whisper` gerekir) |
 | `bun run duzelt <id> [--apply]` | analize göre otomatik kurgu düzeltmeleri |
+| `bun run sfx <id> "<istem>" <ad.wav> [--sure s] [--onay]` | ElevenLabs efekti `medya/sfx/` içine (kredi: yalnızca `--onay` ile) |
+| `bun run toon-lab <rig.json> [--out dir] [--bg resim] [--no-video]` | rig model sayfası + 4 sn hareket testi |
 
 ## Çalışma alanı
 
@@ -100,7 +151,7 @@ Projeler varsayılan olarak bu depo klasöründe tutulur (git'e girmez):
 ```
 videolar/<klasör>/episode.json   videolar/<klasör>/medya/   videolar/<klasör>/yorumlar.json   videolar/<klasör>/_gecmis/
 build/<id>/    (timeline.json, audio.wav, önizleme önbellekleri)
-cache/         (TTS önbelleği)      muzik/      out/ (mp4, srt)
+cache/         (TTS ve Rhubarb önbelleği)      muzik/      sfx/ (efekt kütüphanesi)      out/ (mp4, srt)
 ```
 
 Başka bir klasördeki projeler için her komuta `--root <klasör>` ekle ya da `KURGU_ROOT` ortam değişkenini ayarla:

@@ -17,7 +17,7 @@ import { createHub, createWatcher, fileSig, treeSig } from './events.js';
 import { json, notFound, renameRetry, safeJoin, serveFile } from './files.js';
 import { runLint } from './lint_host.js';
 import {
-  createProbeCache, createThumbs, listMediaFiles, mediaKind, scanMedia, usedSources,
+  createProbeCache, createThumbs, listMediaFiles, listToonFiles, mediaKind, scanMedia, usedSources,
 } from './media.js';
 import {
   historyFile, listHistory, mediaDirOf, projectPaths, readJson, ROOT, timingChanged, versions, writeEpisode,
@@ -129,6 +129,16 @@ const mediaSig = () => listMediaFiles(mediaDir()).map((f) => `${f.src}=${f.mtime
 watcher.add('media', { sig: mediaSig, dirs: [{ dir: mediaDir(), recursive: true }] }, () => {
   hub.send('media', {});
   proxies.refresh();
+});
+// toon rigs (JSON) and images: the client drops exactly the changed / removed sources from its toon asset store
+const toonStamps = () => new Map(listToonFiles(mediaDir()).map((f) => [f.src, `${f.mtimeMs}:${f.size}`]));
+let toonSeen = toonStamps();
+const toonSig = () => [...toonStamps()].map(([src, stamp]) => `${src}=${stamp}`).join('|');
+watcher.add('toon', { sig: toonSig, dirs: [{ dir: mediaDir(), recursive: true }] }, () => {
+  const now = toonStamps();
+  const changed = [...new Set([...toonSeen.keys(), ...now.keys()])].filter((src) => toonSeen.get(src) !== now.get(src));
+  toonSeen = now;
+  if (changed.length) hub.send('toon', { changed });
 });
 
 /** PUT /api/media/<name>: the request body becomes <media_dir>/<name> (never overwrites); written as <name>.<pid>.part

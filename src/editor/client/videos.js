@@ -1,10 +1,12 @@
 // Clip footage for the preview: a small pool of <video> elements feeds clipFrames (the browser counterpart of
 // clip_node.js). Each frame: the clip part under T gets its <video> at source time in + (T - start) * rate, drawn
-// cover-scaled and graded into a 1920x1080 canvas that essay_shots.js clip() reads. The next clip parts are
-// preloaded and parked on their first frame so a cut shows its picture at once. Photos/drawings: registerMedia.
+// cover-scaled and graded into a frame-sized canvas (look.js W x H) that essay_shots.js clip() reads. The next clip
+// parts are preloaded and parked on their first frame so a cut shows its picture at once. Photos/drawings:
+// registerMedia. Toon rigs (JSON) and backgrounds are loaded through the same media URL (no grading).
 import { clipFrames } from '../../belgesel/clip_frames.js';
 import { H, W } from '../../belgesel/look.js';
 import { hasMedia, registerMedia } from '../../belgesel/shots.js';
+import { dropToonAsset, hasToonAsset, registerToonAsset, toonAssets } from '../../belgesel/toon/toon.js';
 import { createCanvas } from './canvas_shim.js';
 import { mediaUrl } from './api.js';
 
@@ -21,12 +23,13 @@ const POOL = 3; // current + next 2 (audio + SSE + these stay under the browser'
 const AHEAD = 2;
 const DRIFT = 0.12; // s: resync a playing video only beyond this
 const SOFT = 0.02; // s: below this a playing video runs at its own rate; above, it is nudged 15 % faster / slower
-const KEEP_FRAMES = 8; // clipFrames canvases kept (1920x1080 each), least recently used dropped
+const KEEP_FRAMES = 8; // clipFrames canvases kept (one frame each), least recently used dropped
 
-/** Cover-scale a video frame into the W x H canvas, like ffmpeg scale=increase + crop. */
+/** Cover-scale a video frame into the frame-sized canvas of `g`, like ffmpeg scale=increase + crop. */
 function drawCover(g, video, grade) {
   const vw = video.videoWidth, vh = video.videoHeight;
   if (!vw || !vh) return false;
+  const W = g.canvas.width, H = g.canvas.height;
   const sc = Math.max(W / vw, H / vh);
   const sw = W / sc, sh = H / sc;
   g.filter = GRADE_CSS[grade] ?? 'none';
@@ -73,7 +76,7 @@ export class ClipFeeder {
 
   #entry(props) {
     let c = clipFrames.get(props);
-    if (!c) {
+    if (!c || c.canvas.width !== W || c.canvas.height !== H) { // new, or the frame size changed
       const canvas = createCanvas(W, H);
       const g = canvas.getContext('2d');
       g.fillStyle = '#000';
@@ -198,6 +201,21 @@ export async function loadImages(comp) {
   const jobs = [];
   for (const g of comp.segs) {
     const { type, props } = g.p;
+    if (type === 'toon') {
+      for (const { src, kind } of toonAssets(props)) {
+        if (hasToonAsset(src)) continue;
+        const key = `toon|${src}`;
+        if (!loading.has(key)) {
+          loading.set(key, (async () => {
+            const res = await fetch(mediaUrl(src));
+            if (!res.ok) throw new Error(`${src}: HTTP ${res.status}`);
+            registerToonAsset(src, kind === 'rig' ? await res.json() : await createImageBitmap(await res.blob()));
+          })());
+        }
+        jobs.push(loading.get(key));
+      }
+      continue;
+    }
     if (type !== 'photo' && type !== 'drawing') continue;
     if (hasMedia(type, props.src, props.grade)) continue;
     const key = `${type}|${props.src}|${props.grade}`;
@@ -213,8 +231,17 @@ export async function loadImages(comp) {
   await Promise.all(jobs);
 }
 
+/** Toon rigs / images changed on disk (server `toon` event): forget them so the next frame loads them again. */
+export function reloadToonAssets(changed) {
+  for (const src of changed) {
+    dropToonAsset(src);
+    loading.delete(`toon|${src}`);
+  }
+}
+
 /** Whether every image the seg at T needs is loaded (photos register asynchronously). */
 export function imagesReady(g) {
   const { type, props } = g.p;
+  if (type === 'toon') return toonAssets(props).every(({ src }) => hasToonAsset(src));
   return (type !== 'photo' && type !== 'drawing') || hasMedia(type, props.src, props.grade);
 }

@@ -95,7 +95,7 @@ export function lintEpisode({ ep, comp, analysis }) {
   if (analysis?.yuzler) {
     for (const g of segs) {
       if (!zoomed(g)) continue;
-      const faces = facesAt(analysis.yuzler[g.p.props.src], srcIn(g) + ((g.end - g.start) / 2) * rate(g));
+      const faces = facesAt(analysis.yuzler[g.p.props.src], srcIn(g) + ((g.end - g.start) / 2) * rate(g), comp);
       if (!faces?.length) continue;
       const punch = g.p.fx === 'punchIn' || g.p.fx === 'punchOut';
       const cx = punch ? (g.p.punch?.x ?? 0.5) : (g.p.props.from?.x ?? 0.5);
@@ -147,16 +147,17 @@ export function lintEpisode({ ep, comp, analysis }) {
   return out.sort((a, b) => a.t0 - b.t0);
 }
 
-/** Faces (frame fractions after cover-cropping the source to 16:9) in the sample nearest source time t. */
-export function facesAt(entry, t) {
+/** Faces (frame fractions after cover-cropping the source to the frame, `width` x `height` of a composition) in the
+ *  sample nearest source time t. */
+export function facesAt(entry, t, { width: W = 1920, height: H = 1080 } = {}) {
   if (!entry?.samples?.length) return null;
   let best = entry.samples[0];
   for (const s of entry.samples) if (Math.abs(s.t - t) < Math.abs(best.t - t)) best = s;
   if (Math.abs(best.t - t) > (entry.step ?? 0.5) * 1.5) return null;
-  const k = Math.max(1920 / entry.w, 1080 / entry.h); // cover scale of the source into the frame
-  const ox = (entry.w * k - 1920) / 2, oy = (entry.h * k - 1080) / 2;
+  const k = Math.max(W / entry.w, H / entry.h); // cover scale of the source into the frame
+  const ox = (entry.w * k - W) / 2, oy = (entry.h * k - H) / 2;
   return best.faces.filter((f) => (f.score ?? 1) >= FACE_SCORE).map((f) => ({
-    x: (f.x * entry.w * k - ox) / 1920, y: (f.y * entry.h * k - oy) / 1080,
-    w: (f.w * entry.w * k) / 1920, h: (f.h * entry.h * k) / 1080, score: f.score,
+    x: (f.x * entry.w * k - ox) / W, y: (f.y * entry.h * k - oy) / H,
+    w: (f.w * entry.w * k) / W, h: (f.h * entry.h * k) / H, score: f.score,
   }));
 }

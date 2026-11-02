@@ -14,8 +14,9 @@ export function mediaKind(name) {
   return VIDEO.has(ext) ? 'video' : IMAGE.has(ext) ? 'image' : null;
 }
 
-/** Every media file under `dir`: [{ src ('/'-separated, relative), file, kind, size, mtimeMs }] sorted by src. */
-export function listMediaFiles(dir) {
+/** Every file under `dir` whose kind(name) is truthy: [{ src ('/'-separated, relative), file, kind, size, mtimeMs }]
+ *  sorted by src. */
+function listFiles(dir, kindOf) {
   const out = [];
   const walk = (d, rel) => {
     let names;
@@ -23,7 +24,7 @@ export function listMediaFiles(dir) {
     for (const n of names) {
       const p = join(d, n.name), src = rel ? `${rel}/${n.name}` : n.name;
       if (n.isDirectory()) { walk(p, src); continue; }
-      const kind = mediaKind(n.name);
+      const kind = kindOf(n.name);
       if (!kind) continue;
       const st = statSync(p);
       out.push({ src, file: p, kind, size: st.size, mtimeMs: st.mtimeMs });
@@ -32,6 +33,13 @@ export function listMediaFiles(dir) {
   walk(dir, '');
   return out.sort((a, b) => (a.src < b.src ? -1 : 1));
 }
+
+/** Every media file under `dir` (video / image). */
+export const listMediaFiles = (dir) => listFiles(dir, mediaKind);
+
+/** Files toon shots load from `dir`: rig JSON ('rig') and images ('image'). */
+export const listToonFiles = (dir) => listFiles(dir, (name) => (extname(name).toLowerCase() === '.json' ? 'rig'
+  : mediaKind(name) === 'image' ? 'image' : null));
 
 /** Map src -> order of first use for every "src" string anywhere in the episode (shots, cuts, dialogue, ...). */
 export function usedSources(ep) {

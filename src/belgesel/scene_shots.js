@@ -798,7 +798,7 @@ const SLATE_PAD = { x: 120, y: 80 };
 
 /** Dark green-black slate with faint eraser smudges, drawn once (bigger than the frame so the camera can drift). */
 function slate() {
-  if (slateCanvas) return slateCanvas;
+  if (slateCanvas?.width === (W + SLATE_PAD.x * 2) / 2 && slateCanvas.height === (H + SLATE_PAD.y * 2) / 2) return slateCanvas;
   const cw = W + SLATE_PAD.x * 2, ch = H + SLATE_PAD.y * 2;
   slateCanvas = createCanvas(cw / 2, ch / 2); // low-frequency texture: half resolution, scaled up when drawn
   const g = slateCanvas.getContext('2d');
@@ -1087,7 +1087,6 @@ function chalkboard(ctx, t, d, p) {
 // 3. gazeRoom: Sartre's room from above
 // ===============================================================================================================
 
-const ROOM_C = { x: W / 2, y: H / 2 - 10 };
 const SEAT_SETS = {
   3: [{ x: 0, y: -195 }, { x: 225, y: 125 }, { x: -225, y: 125 }],
   4: [{ x: -235, y: -150 }, { x: 235, y: -150 }, { x: 235, y: 150 }, { x: -235, y: 150 }],
@@ -1159,7 +1158,7 @@ function gazeRoom(ctx, t, d, p) {
   const su = seg(t, 0, d);
   const cp = lerp(cpFrom, cpTo, lerp(su, smooth(su), 0.5));
   const Rx = lerp(640, sx, cp), Ry = lerp(405, sy, cp);
-  const cx = ROOM_C.x, cy = ROOM_C.y;
+  const cx = W / 2, cy = H / 2 - 10; // room centre
   const L = cx - Rx, R = cx + Rx, T = cy - Ry, B = cy + Ry;
   const doorX = cx + Rx * 0.5, doorGap = 56;
   const doorA = 1 - seg(cp, 0.12, 0.8);

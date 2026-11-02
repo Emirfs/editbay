@@ -1,6 +1,7 @@
 // Canvas-drawn timeline: ruler + tracks (İşaretler, Görüntü, Yazı, Anlatım, Dizi sesi, Müzik, Efekt) with
 // hit-testing, zoom/scroll, seeking and dragging a cut's `at` inside its shot.
 import { clipFrames } from '../../belgesel/clip_frames.js';
+import { wordKey } from '../../belgesel/compose.js';
 import { H, W } from '../../belgesel/look.js';
 import { createCanvas } from './canvas_shim.js';
 import { thumbUrl } from './api.js';
@@ -26,7 +27,27 @@ const C = {
   wave: { vo: '#4f86a8', dlg: '#b08850', music: '#6f8f58', fx: '#a05a5a' }, highlight: '#e8c547',
 };
 const FX_MARK = { punchIn: 'P+', punchOut: 'P−', whip: 'W', flash: 'F' };
-const THUMB_W = 96, THUMB_H = 54;
+const THUMB_H = 54; // thumbnail height; its width follows the frame aspect (96 at 16:9, 30 at 9:16)
+
+// built-in effects (build_essay.py SFX_BUILTIN): default start after the shot start and drawn length, s
+const SFX_SPAN = { boom: [0.05, 0.45], sting: [0.05, 0.75], keys: [0.2, 2.2] };
+
+/** Effect blocks of one shot as build_essay.py places them: [{t0, t1, label}]; `ts` = timeline shot (words). */
+function sfxSpans(sfx, s, ts) {
+  const items = (Array.isArray(sfx) ? sfx : [sfx]).map((x) => (typeof x === 'string' ? { name: x } : x));
+  return items.flatMap((x) => {
+    const [def, len] = SFX_SPAN[x.name] ?? [0, 0.5];
+    let t = s.start + def;
+    if (typeof x.at === 'number') t = s.start + x.at;
+    else if (x.at && typeof x.at.word === 'string') {
+      const hits = (ts?.words ?? []).filter((w) => wordKey(w.w) === wordKey(x.at.word));
+      const w = hits[(x.at.nth ?? 1) - 1];
+      if (!w) return [];
+      t = w.start + (x.at.delay ?? 0);
+    }
+    return [{ t0: t, t1: Math.min(t + len, s.end), label: x.name }];
+  });
+}
 
 /** Resolve episode music cues to times (build_essay.py render_music: shot edge + offset, "end" = total). */
 export function musicSpans(ep, tl) {
@@ -60,6 +81,8 @@ export class Timeline {
     this.#bind();
     player.onTick((T, drew) => this.#tick(T, drew));
   }
+  clearThumbs() { this.thumbs.clear(); }
+
 
   get width() { return this.cssW - HEAD; }
 
@@ -120,7 +143,7 @@ export class Timeline {
           core: td && typeof td === 'object' ? [td.line_start, td.line_end] : null });
       }
       const es = store.ep.shots.find((x) => x.id === s.id);
-      if (es?.sfx) fx.push({ t0: s.start + 0.05, t1: s.start + (es.sfx === 'keys' ? Math.min(2.4, s.d) : es.sfx === 'sting' ? 0.8 : 0.5), label: es.sfx, shot: s.id });
+      if (es?.sfx) for (const b of sfxSpans(es.sfx, s, tl.shots.find((x) => x.id === s.id))) fx.push({ ...b, shot: s.id });
     }
     for (const n of p.narration ?? []) if (!n.speaker) vo.push({ t0: n.start, t1: n.end, label: n.text, shot: n.shot });
     const marks = [];
@@ -317,7 +340,7 @@ export class Timeline {
         g.beginPath();
         g.rect(x0 + 1, y + 15, w - 3, h - 17);
         g.clip();
-        g.drawImage(th, x0 + 2, y + 15, ((h - 17) * 16) / 9, h - 17);
+        g.drawImage(th, x0 + 2, y + 15, ((h - 17) * th.width) / th.height, h - 17);
         g.restore();
       }
       if (w > 20) {
@@ -409,13 +432,16 @@ export class Timeline {
       const res = await fetch(thumbUrl(p.src, src));
       if (!res.ok) return null;
       img = await createImageBitmap(await res.blob());
-    } else if (g.p.type === 'photo' || g.p.type === 'drawing') {
+    } else if (g.p.type === 'photo' || g.p.type === 'drawing' || g.p.type === 'toon') {
       await loadImages(comp);
     }
     if (comp !== store.comp) return null;
-    const c = createCanvas(THUMB_W, THUMB_H), ctx = c.getContext('2d');
+    const { width: W, height: H } = comp; // this composition's frame (renderAt sets look.js W/H to it)
+    const tw = Math.round((THUMB_H * W) / H);
+    const c = createCanvas(tw, THUMB_H), ctx = c.getContext('2d');
     const props = g.p.props, prev = clipFrames.get(props);
     if (img) {
+      if (this.scratch.width !== W || this.scratch.height !== H) { this.scratch = createCanvas(W, H); this.scratchG = this.scratch.getContext('2d'); }
       const sg = this.scratchG, sc = Math.max(W / img.width, H / img.height), sw = W / sc, sh = H / sc;
       sg.filter = GRADE_CSS[props.grade ?? 'bw'] ?? 'none';
       sg.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
@@ -423,12 +449,12 @@ export class Timeline {
       clipFrames.set(props, { canvas: this.scratch, g: sg, have: true });
     }
     try {
-      ctx.scale(THUMB_W / W, THUMB_H / H);
+      ctx.scale(tw / W, THUMB_H / H);
       comp.renderAt(ctx, T);
     } catch {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#300';
-      ctx.fillRect(0, 0, THUMB_W, THUMB_H);
+      ctx.fillRect(0, 0, tw, THUMB_H);
     } finally {
       if (img) { if (prev) clipFrames.set(props, prev); else clipFrames.delete(props); }
     }

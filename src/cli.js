@@ -2,7 +2,8 @@
 // Usage: bun src/cli.js <command> ... [--root <workspace>]   (package.json scripts: bun run yeni / kur / ai ...)
 //   liste                                     projects of the workspace
 //   yeni <id> [--baslik "Başlık"] [--klasor ad]  new project: videolar/<klasor>/episode.json + medya/
-//   kur <id> [--offline | --cost]             audio + timeline build (araclar/build_essay.py)
+//   kur <id> [--offline | --cost]             audio + timeline build (araclar/build_essay.py; --cost: credits per voice)
+//   sfx <id> "<istem>" <ad.wav> [--sure s] [--onay]   ElevenLabs effect into <media_dir>/sfx/ (credits: only with --onay)
 //   analiz <id> [--only cuts,faces,dialogue]  source cuts / faces / dialogue analysis (araclar/analiz.py)
 //   yorumlar <id> [--hepsi]                   open comments (all with --hepsi) as JSON
 //   kaydet <id> <dosya.json>                  write an edited episode (backup in _gecmis/, same number spelling)
@@ -69,6 +70,15 @@ const commands = {
   kur() {
     const P = projectPaths(need(rest[0], 'kur <id> [--offline | --cost]'));
     python('build_essay.py', P.episode, ['offline', 'cost'].filter((k) => flags[k]).map((k) => `--${k}`));
+  },
+
+  sfx() {
+    const usage = 'sfx <id> "<istem>" <ad.wav> [--sure s] [--onay]';
+    const P = projectPaths(need(rest[0], usage));
+    const extra = [need(rest[1], usage), need(rest[2], usage)];
+    if (flags.sure !== undefined) extra.push('--sure', String(flags.sure));
+    if (flags.onay) extra.push('--onay');
+    python('sfx_uret.py', P.episode, extra);
   },
 
   analiz() {

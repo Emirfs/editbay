@@ -1,6 +1,7 @@
 // Viewer + transport. Master clock: the <audio> of the episode mix. Each animation frame takes T from the audio
 // (playing) or the playhead (paused), makes the clip frame current (videos.js) and draws comp.renderAt into the
-// viewer canvas (Yarım: 960x540 with ctx.scale(0.5), Tam: 1920x1080).
+// viewer canvas at the composition's frame size x quality (Yarım: half size with ctx.scale(0.5), Tam: full size;
+// 1920x1080 -> 960x540 / 1920x1080, 1080x1920 -> 540x960 / 1080x1920). onResize fires when the canvas size changes.
 import { H, W } from '../../belgesel/look.js';
 import { ClipFeeder, imagesReady, loadImages } from './videos.js';
 
@@ -22,6 +23,7 @@ export class Player {
     this.quality = localStorage.getItem('kurgu.kalite') ?? 'yarim';
     this.listeners = new Set();
     this.overlay = null; // (ctx, T, scale) extra drawing after the frame (media preview)
+    this.onResize = null; // () after the canvas changed size (frame size or quality): the page refits the viewer
     this.preview = null; // { draw(ctx, k) } replaces the composition (Medya tab)
     this.stats = { fps: 0, frames: 0, last: performance.now(), maxDrift: 0, drift: 0, renderMs: 0 };
     this.error = null;
@@ -38,10 +40,17 @@ export class Player {
   setQuality(q) {
     this.quality = QUALITY[q] ? q : 'yarim';
     localStorage.setItem('kurgu.kalite', this.quality);
-    const k = QUALITY[this.quality];
-    this.canvas.width = Math.round(W * k);
-    this.canvas.height = Math.round(H * k);
+    this.#fit(W, H);
     this.invalidate();
+  }
+
+  /** Canvas = frame w x h x quality. */
+  #fit(w, h) {
+    const k = QUALITY[this.quality], cw = Math.round(w * k), ch = Math.round(h * k);
+    if (this.canvas.width === cw && this.canvas.height === ch) return;
+    this.canvas.width = cw;
+    this.canvas.height = ch;
+    this.onResize?.();
   }
 
   get scale() { return QUALITY[this.quality]; }
@@ -129,11 +138,12 @@ export class Player {
   #draw(T) {
     const ctx = this.ctx, k = this.scale;
     const t0 = performance.now();
+    const comp = this.preview ? null : this.getComp();
+    if (comp) this.#fit(comp.width, comp.height);
     ctx.setTransform(k, 0, 0, k, 0, 0);
     if (this.preview) {
       this.preview.draw(ctx);
     } else {
-      const comp = this.getComp();
       if (!comp) return;
       const g = comp.segs[comp.segIndexAt(T)];
       if (!imagesReady(g)) {
