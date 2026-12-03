@@ -13,7 +13,7 @@ const CINEMA_LUT = join(import.meta.dir, '../../assets/luts/cinema.cube');
 const ffPath = (p) => `'${p.replace(/\\/g, '/').replace(/:/g, '\\:')}'`;
 
 /**
- * "cinema" film-print grade (render/stil_lab/hibrit/sinema.py), one filtergraph inside -vf, 16-bit throughout:
+ * "cinema" film-print grade (ported from a style-lab prototype), one filtergraph inside -vf, 16-bit throughout:
  *   1. sRGB -> linear light x 2^expo, stored halved (headroom for gains up to 1.6 plus glow)
  *   2. halation + bloom at half resolution: highlight mask from luma, clip((Y - 0.55) / 0.6) x picture, blurred at
  *      sigma 9 / 28 px (0.6 / 0.4, tinted 0.55 / 0.16 / 0.05: warm red fringe) and 60 px (x 0.12, neutral bloom),

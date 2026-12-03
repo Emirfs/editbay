@@ -1,4 +1,4 @@
-"""Builds the soundtrack, timeline and subtitles of a horizontal documentary episode (siyaset channel).
+"""Builds the soundtrack, timeline and subtitles of a horizontal documentary episode.
 
 Every shot's narration is synthesised as its own clip, so shot boundaries come straight from clip lengths:
   start -> lead (silence) -> narration -> hold (silence) -> next shot.
@@ -6,9 +6,9 @@ Music and effects are procedural (no recordings, no AI music): a low drone whose
 cue (drone | tense | pulse | tick | silence), a heartbeat pulse, a clock tick, low booms on cards and typewriter
 clicks timed to the typing animation of dateCard/list shots (constants mirror src/render/shots.js).
 
-Voice engine: "windows" = free OneCore voice via tools/windows_tts.ps1 (draft quality).
+Voice engine: "windows" = free OneCore voice via a tools/windows_tts.ps1 helper (draft quality; not included).
 
-Usage: python tools/build_documentary.py episodes/<id>/episode.json
+Usage: python tools/build_documentary.py videos/<folder>/episode.json
 Outputs: build/<id>/audio.wav, build/<id>/timeline.json, out/<id>.srt
 """
 import hashlib
@@ -280,7 +280,7 @@ def main(ep_path: str):
     (ROOT / "out").mkdir(exist_ok=True)
     (ROOT / "out" / f"{ep['id']}.srt").write_text(srt, encoding="utf-8")
 
-    print(f"T={total:.2f}s ({total / 60:.1f} dk) frames={frames} LUFS={loudness(out_dir / 'audio.wav'):.1f}")
+    print(f"T={total:.2f}s ({total / 60:.1f} min) frames={frames} LUFS={loudness(out_dir / 'audio.wav'):.1f}")
     for s in shots:
         print(f"  {s['id']:4s} {s['start']:7.2f}-{s['end']:7.2f}  {by_id[s['id']]['shot']['type']}")
 

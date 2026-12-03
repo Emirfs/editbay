@@ -1,32 +1,33 @@
-"""Bölüm analizi: kaynak videosdaki sert kesmeler, yüzler ve dizi diyaloğu hizalaması (kurgu masası ve düzeltmeler için).
+"""Episode analysis: hard cuts, faces and show-dialogue alignment in the source videos (for the editor and the fixes).
 
-Kullanım (depo klasöründen; başka bir çalışma alanı için KURGU_ROOT=<klasör>):
-  python -X utf8 tools/analyze.py videos/<klasör>/episode.json [--only cuts,faces,dialogue] [--force]
-Çıktı: build/<id>/analysis/ (yüz analizi build/<id>/timeline.json ister: önce build_essay.py çalıştırılır)
-  cuts.json  {"<src>": {"duration": s, "cuts": [s, ...]}}: bölümün kullandığı her klip/diyalog kaynağındaki (shot.src,
-                 shot.cuts[].shot.src, dialogue.src; yol media_dir'e göre) sert kesmeler. ffmpeg sahne skoru
-                 (320 px'e küçültülmüş tam çözümleme, select='gt(scene,0.3)' + showinfo); zaman = yeni planın ilk karesi.
-  faces.json    {"<src>": {"step": 0.5, "w", "h", "samples": [{"t": s, "faces": [{"x", "y", "w", "h", "score"}]}]}}:
-                 yalnızca bölümde kullanılan kaynak aralıklarının (her görsel parçanın kaynak aralığı ±2 sn) çevresinde,
-                 0,5 sn'lik ızgarada. x/y = yüz merkezi, w/h = yüz boyu; hepsi kaynak karesine göre 0..1.
-                 Dedektör: OpenCV YuNet (cache/models/ altına bir kez iner); inemezse Haar (rapor söyler).
-  dialogue.json   {"<shotId>": {"src", "in", "out", "heard", "match", "words": [{"w", "start", "end", "p"}],
+Usage (from the repository folder; KURGU_ROOT=<folder> for another workspace):
+  python -X utf8 tools/analyze.py videos/<folder>/episode.json [--only cuts,faces,dialogue] [--force]
+Output: build/<id>/analysis/ (face analysis needs build/<id>/timeline.json: run build_essay.py first)
+  cuts.json      {"<src>": {"duration": s, "cuts": [s, ...]}}: hard cuts in every clip/dialogue source the episode uses
+                 (shot.src, shot.cuts[].shot.src, dialogue.src; paths relative to media_dir). ffmpeg scene score
+                 (full decode scaled to 320 px, select='gt(scene,0.3)' + showinfo); time = first frame of the new shot.
+  faces.json     {"<src>": {"step": 0.5, "w", "h", "samples": [{"t": s, "faces": [{"x", "y", "w", "h", "score"}]}]}}:
+                 only around the source ranges the episode uses (each visual part's source range ±2 s),
+                 on a 0.5 s grid. x/y = face centre, w/h = face size; all 0..1 of the source frame.
+                 Detector: OpenCV YuNet (downloaded once into cache/models/); if that fails, Haar (the report says so).
+  dialogue.json  {"<shotId>": {"src", "in", "out", "heard", "match", "words": [{"w", "start", "end", "p"}],
                  "suggest": {"in", "out"}, "cues": [{"start", "end", "text"}], "missing": [...]}}: faster-whisper
-                 (small.en, CPU int8, kelime zamanlı) kaynağın [in-1,5, out+1,5] sesinde. Zamanlar kaynak dosyanın mutlak
-                 saniyeleri. match = dialogue.text kelimelerinin sırasıyla duyulma oranı (yazım farkı benzerlikle sayılır).
-                 suggest.in = metnin ilk duyulan kelimesinin başı - 0,12 sn (önceki kelimenin içine girmez); suggest.out =
-                 son kelimenin sonu + 0,2 sn, ±0,1 sn içindeki en sessiz 20 ms noktasına oturtulur (sonraki kelimeye
-                 taşmaz). limits = {"start", "end"}: komşu konuşmanın sesteki gerçek sınırı (sessiz aralıktan sonra
-                 12 dB yükselen ilk pencere); diyalog klibi pre/post solmalarıyla birlikte bu aralığın dışına taşmaz
-                 (whisper kelime zamanları ~0,1 sn kayabilir). cues: eşleşen kelimelerden TV altyazısı: 42 karaktere sığan cue tek satır, sığmayan 2 satır
-                 (ortaya yakın, öbek sınırında: önce noktalama, sonra bağlaç/edat önü; "the/of/to/is/can..." gibi işlev
-                 kelimesinden sonra ve isim öbeğinin içinde asla). Cue sınırı önce cümle sonu ve konuşmacı değişimi,
-                 sonra virgül/yan cümle; en kısa 0,8 sn. Metin dialogue.text'ten gelir, iki konuşmacı aynı cue'da
-                 "- A\\n- B". Doğrudan episode.json > dialogue.cues'a kopyalanabilir (build_essay.py SRT'de kullanır).
-Önbellek: build/<id>/analysis/onbellek/; girdisi (dosya yolu, boyutu, mtime, parametreler) değişmeyen iş yeniden yapılmaz.
-  Diyalogda yalnızca whisper dökümü (kaynak penceresine bağlı) saklanır; metin değişince hizalama/cue anında yeniden
-  hesaplanır. --force hepsini yeniden hesaplar. Kesme ve yüz işleri dosya başına ayrı süreçte paralel koşar.
-Konsol raporu: diyalog başına match ve in/out farkları, en çok kesme içeren dosyalar, kullanılan yüz dedektörü.
+                 (small.en, CPU int8, word timestamps) on the source audio [in-1.5, out+1.5]. Times are absolute seconds
+                 of the source file. match = share of dialogue.text words heard in order (spelling differences count by
+                 similarity). suggest.in = start of the first heard word of the text - 0.12 s (never inside the previous
+                 word); suggest.out = end of the last word + 0.2 s, snapped to the quietest 20 ms point within ±0.1 s (never
+                 into the next word). limits = {"start", "end"}: the real audio boundary of the neighbouring speech (the first
+                 window rising 12 dB after a quiet gap); the dialogue clip with its pre/post fades never crosses it
+                 (whisper word times can drift ~0.1 s). cues: TV subtitles from the matched words: a cue that fits in 42
+                 characters is one line, otherwise 2 lines (near the middle, at a phrase boundary: punctuation first, then
+                 before a conjunction/preposition; never after a function word like "the/of/to/is/can..." or inside a noun
+                 phrase). Cue boundaries: sentence end and speaker change first, then comma/clause; at least 0.8 s. The text
+                 comes from dialogue.text; two speakers in one cue read "- A\\n- B". Can be copied straight into
+                 episode.json > dialogue.cues (build_essay.py uses them for the SRT).
+Cache: build/<id>/analysis/cache/; work whose input (file path, size, mtime, parameters) did not change is not redone.
+  For dialogue only the whisper transcript (tied to the source window) is stored; alignment/cues are recomputed at
+  once when the text changes. --force recomputes everything. Cut and face jobs run in parallel, one process per file.
+Console report: match and in/out differences per dialogue, the files with the most cuts, the face detector used.
 """
 import difflib
 import hashlib

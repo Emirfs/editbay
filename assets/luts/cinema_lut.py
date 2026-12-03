@@ -1,11 +1,11 @@
-# cinema_lut.py — bakes the pointwise part of the "Sinema" film-print grade (render/stil_lab/hibrit/sinema.py
+# cinema_lut.py — bakes the pointwise part of the "Cinema" film-print grade (style-lab prototype sinema.py
 # steps 3–5: Hable-style filmic curve, print black/white points, saturation compression, split tone, print warmth)
 # into cinema.cube, which clip_node.js applies with ffmpeg lut3d (GRADE "cinema").
 # LUT input domain (what clip_node feeds lut3d): e = sRGB-OETF(lin / 2), i.e. linear light after expo + halation,
 # halved for headroom (exposure gains up to 1.6 plus glow stay below 1), then sRGB-encoded so shadows get most of
 # the 33 samples. Output: display sRGB 0..1. Exposure normalisation, halation/bloom (ffmpeg graph), vignette and
 # grain (frame finish) are not in the LUT.
-# Run (from workspace root):  python -X utf8 render/assets/luts/cinema_lut.py
+# Run (from workspace root):  python -X utf8 assets/luts/cinema_lut.py
 import os
 import numpy as np
 
@@ -19,7 +19,7 @@ def lin2srgb(x): x = np.clip(x, 0, 1); return np.where(x <= 0.0031308, x * 12.92
 
 
 def film(lin):
-    """sinema.py grade() steps 3-5 on linear light (..., 3) -> display sRGB."""
+    """The prototype's grade() steps 3-5 on linear light (..., 3) -> display sRGB."""
     A, B, C, D, E, Fh = 0.22, 0.30, 0.10, 0.20, 0.01, 0.30
     f = lambda v: ((v * (A * v + C * B) + D * E) / (v * (A * v + B) + D * Fh)) - E / Fh
     t = np.clip(f(lin * 2.2) / f(np.float64(5.0)), 0, 1)

@@ -1,8 +1,8 @@
-// 04 animatic (kaba animatik): blocking-level scenes for judging meaning and rhythm before any polish. Flat muted
+// 04 animatic (rough animatic): blocking-level scenes for judging meaning and rhythm before any polish. Flat muted
 // fills, one accent (the rock's light), no paper grain, no texture. Continuity across shots and cuts is declarative:
 // every segment carries `clock` = scene seconds at its own start, so scene time S = clock + t and one body motion /
-// one world state runs on across hard cuts (cut on action). Scene times in props are scene seconds; the animatic
-// generator (videos/04-sisyphus-9-to-5/_onizleme/animatik/kur.py) fills them from build/<id>/timeline.json.
+// one world state runs on across hard cuts (cut on action). Scene times in props are scene seconds; an animatic
+// generator script can fill them from build/<id>/timeline.json.
 //   anSlate  {lines}                         title card between animatic moments
 //   anPush   {clock, view, morph, floorAt,   one push that runs from the hill into the office (view: hands | wide |
 //             restAt}                        track | feet | desk | deskClose; restAt = scene s he sits down)
@@ -48,7 +48,7 @@ function tag(ctx) {
   ctx.fillStyle = 'rgba(20,20,24,0.45)';
   ctx.fillRect(28, 24, 228, 32);
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
-  ctx.fillText('ANİMATİK · kaba çizim', 40, 31);
+  ctx.fillText('ANIMATIC · rough draft', 40, 31);
   ctx.restore();
 }
 

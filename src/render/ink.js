@@ -1,5 +1,5 @@
-// Mürekkep marks: hand-drawn off-white / #FF5A36 marker written on over footage or UI (ported from the approved
-// prototype render/stil_lab/hibrit/murekkep/ink.js: pressure taper, wobble, overshoot, marker grain, tight dark drop
+// Ink marks: hand-drawn off-white / #FF5A36 marker written on over footage or UI (ported from the approved
+// ink prototype: pressure taper, wobble, overshoot, marker grain, tight dark drop
 // shadow, Caveat handwriting with per-glyph jitter). compose.js draws them:
 //   part-level: "ink": [mark…] inside any shot spec -> after that part, inside its transforms; times from the part start
 //   shot-level: "ink": [mark…] on the shot entry (sibling of "shot") -> over every part of the shot, after kinetic /

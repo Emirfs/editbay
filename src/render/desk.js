@@ -1,4 +1,4 @@
-// "Desk": the fictional office OS of the Harman look (port of stil_lab/hibrit/masaustu/ui.js, made time-based).
+// "Desk": the fictional office OS of the Harman look (port of a style-lab desktop prototype, made time-based).
 // Design: graphite surfaces, warm paper ink, Inter, 12 px window radii, soft two-layer shadows; the accent #FF5A36
 // marks only the never-finishing task (menu-bar progress), the inbox counter and the notification dot.
 // Two entry points:
@@ -192,7 +192,7 @@ const wallCache = {};
 const done = (at) => at === undefined || at <= 0;
 const anim = (t, at, dur) => (done(at) ? 1 : seg(t, at, at + dur));
 
-/** Pointwise footage grade of the Masaüstü prototype (grade.js gradeFrame), applied once to the still. */
+/** Pointwise footage grade of the Desktop prototype (grade.js gradeFrame), applied once to the still. */
 function gradePixels(d, night) {
   const curve = new Float32Array(256);
   for (let i = 0; i < 256; i++) {

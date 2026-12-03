@@ -7,7 +7,7 @@
 //   bun src/render/cinema_expo.js <episode-id> [--root <workspace>] [--episode-dir d] [--build-dir d]
 // Output: one line per clip part (tab separated), then nothing else:
 //   <shot>[@<cut at>s]  <src>@<source s>  key=<0.0000>  expo=<+0.00>  [now=<expo set in episode.json>]  [grade=<grade>]
-// `grade=` is shown when the part is not graded "cinema" (the suggestion only applies to sinema).
+// `grade=` is shown when the part is not graded "cinema" (the suggestion only applies to cinema).
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

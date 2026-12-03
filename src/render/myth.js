@@ -1,4 +1,4 @@
-// "myth": the episode-04 opening drawn in the Mürekkep hand (ink.js): Sisyphus pushes his rock up a hill in the dark,
+// "myth": the episode-04 opening drawn in the Ink hand (ink.js): Sisyphus pushes his rock up a hill in the dark,
 // the rock rolls back, he walks down and pushes again; the camera closes in on his hands; an overhead view of two hands
 // pressing on a round rock then turns into real footage (render/assets/myth/hands.json: hand contours traced from the
 // clip frame + the round table under the laptop, which the rock becomes).

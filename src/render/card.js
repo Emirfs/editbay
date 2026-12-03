@@ -1,5 +1,5 @@
-// "card": restrained film-title typography over any part (the Sinema hero, out/onizleme/stil2/4-sinema-kahraman.jpg;
-// prototype render/stil_lab/hibrit/sinema.py). Part-level prop inside any shot spec (compose.js draws it after the
+// "card": restrained film-title typography over any part (the Cinema hero look, ported from a style-lab
+// prototype). Part-level prop inside any shot spec (compose.js draws it after the
 // part, inside the part's transforms, so whips / punches carry it):
 //   "card": {
 //     "letterbox": true,        2.39:1 bars ease in over 0.5 s from the first item's `at` (or 0)

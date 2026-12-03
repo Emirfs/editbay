@@ -1,57 +1,60 @@
-"""Video essay kanalı: seslendirme (Kokoro ya da ElevenLabs) + zaman çizelgesi + altyazı.
+"""Video essay build: narration (Kokoro or ElevenLabs) + timeline + subtitles.
 
-Ses motoru `episode.json` > `voice.engine`:
-  "kokoro":     her cümle ayrı seslendirilir (önbellek: cache/kokoro/). Cümleler arasına 0,35 sn konur.
-  "elevenlabs": {"voice_id", "model_id" (vars. eleven_v4), "settings", "seed"}. `[pause:N]` etiketleri arasındaki her
-                parça tek istekle seslendirilir (doğal tonlama); cümle zamanları ElevenLabs'in karakter hizalamasından
-                gelir. Önbellek: cache/eleven/ (aynı metin bir daha kredi harcamaz; yalnızca değişen parça yeniden üretilir).
-`[pause:N]` etiketlerinin yerine N sn sessizlik konur. Çekim sınırları belgesel hattındaki kuralla hesaplanır:
-start -> lead (sessizlik) -> anlatım -> hold (sessizlik) -> sonraki çekim.
+Voice engine `episode.json` > `voice.engine`:
+  "kokoro":     every sentence is voiced separately (cache: cache/kokoro/). 0.35 s goes between sentences.
+  "elevenlabs": {"voice_id", "model_id" (default eleven_v4), "settings", "seed"}. Every chunk between `[pause:N]`
+                tags is voiced in one request (natural intonation); sentence times come from ElevenLabs' character
+                alignment. Cache: cache/eleven/ (the same text never costs credits twice; only changed chunks are redone).
+`[pause:N]` tags are replaced by N s of silence. Shot boundaries follow the rule of the documentary pipeline:
+start -> lead (silence) -> narration -> hold (silence) -> next shot.
 
-Kredi hesabı (hiç istek atmaz): python -X utf8 tools/build_essay.py <episode.json> --cost
-  ElevenLabs'te seslendirme 1 karakter = 1 kredi (eleven_v4 / v3 / multilingual_v2; Flash modelleri 0,5).
-  Rapor: toplam karakter, önbellekte olmayan (harcanacak) karakter, en uzun parçalar.
-Kredi harcamadan derleme: `--offline` → ElevenLabs parçalarından biri bile önbellekte yoksa hiçbir şey üretmeden
-  (diyalog/müzik dahil) durur ve önbellekte olmayan parçaların listesini basar; bu kipte API'ye hiç istek gitmez.
-  Kokoro motorunda etkisizdir.
-`"placeholder"` alanlı çekimler (kanal sahibinin kendi anısı yerine yazılmış temsili cümleler): ElevenLabs motorunda
-  bu çekimlerin önbellekte olmayan parçası varsa hiçbir şey üretilmeden durur; taslak için Kokoro kullanılır.
+Credit estimate (sends no request): python -X utf8 tools/build_essay.py <episode.json> --cost
+  ElevenLabs voices 1 character = 1 credit (eleven_v4 / v3 / multilingual_v2; Flash models 0.5).
+  Report: total characters, characters not in the cache (to be spent), the longest chunks.
+Build without spending credits: `--offline` -> if even one ElevenLabs chunk is not cached, stops without producing
+  anything (dialogue/music included) and prints the list of uncached chunks; in this mode no request reaches the API.
+  No effect with the Kokoro engine.
+Shots with a `"placeholder"` field (stand-in sentences written in place of the author's own story): with the
+  ElevenLabs engine, if such a shot has an uncached chunk nothing is produced; use Kokoro for drafts.
 
-Efektler: `sfx` = "boom" | "keys" | "sting".
+Effects: `sfx` = "boom" | "keys" | "sting".
 
-Dizi diyaloğu: `"vo": ""` + `"dialogue": {"src": "dizi/x.mp4", "in": 12.3, "out": 15.1, "text": "...", "speaker": "Chidi",
-  "gain_db": 0, "pre": 0.3, "post": 0.4, "cues": [...]}` olan çekimde TTS yok. J-cut: kaynağın [in-pre, out+post]
-  sesi ffmpeg ile çıkarılır (dosya sınırına kırpılır); pre kısmında yükselen, post kısmında inen yumuşak (yükseltilmiş
-  kosinüs) geçiş vardır. Yükseklik (LUFS) yalnızca [in, out] çekirdeğinde ölçülüp anlatıma eşitlenir. Çekimin ses
-  aralığı (vo_start..vo_end) dolgulu klibin tamamıdır: çekim süresi lead + pre + diyalog + post + hold. timeline.json'da
-  diyalog çekimi `"dialogue": {"src_in": in-gerçek pre, "line_start": in'in video zamanı, "line_end": out'un video
-  zamanı}` taşır (cues varsa video zamanında `cues` da); video_t = vo_start + (kaynak_t - src_in). Negatif `lead`
-  dolguyu önceki çekimin altına kaydırır; önceki anlatımla çakışırsa uyarı, videonun başından önceye düşerse hata.
-  Müzik diyalog altında boşluk seviyesinin DLG_DUCK (12 dB) altına iner: vo_start'tan DLG_LEAD (0,5) sn önce
-  yumuşakça inmeye başlar, line_start'ta dibe varır; line_end'den sonra kalkar, vo_end + DLG_TAIL (0,8) sn'de yerindedir.
-  `cues` = [{"start", "end", "text"}] (KAYNAK dosyanın mutlak saniyeleri; tools/analyze.py dialogue.json önerir):
-  varsa SRT bunları video zamanına çevirip kullanır ("Konuşmacı:" öneki yok; metindeki "/" konuşmacı değişimidir ve
-  her konuşmacı satırı "- " ile başlar; tek konuşmacılı uzun satır ≤42 karakterlik 2 satıra bölünür). Yoksa SRT'ye
-  "Speaker: text" yazılır. [in, out] 3 sn'den uzunsa uyarı verir (kural 16).
-Kelime zamanları: timeline.json'da her sesli çekimde `words` = [{"w", "start", "end"}] (video zamanı). ElevenLabs'te
-  karakter hizalamasından, Kokoro ve diyalogda harf sayısına göre tahmini. Render'daki `kinetic` yazı bunları kullanır.
+Show dialogue: a shot with `"vo": ""` + `"dialogue": {"src": "show/x.mp4", "in": 12.3, "out": 15.1, "text": "...",
+  "speaker": "Chidi", "gain_db": 0, "pre": 0.3, "post": 0.4, "cues": [...]}` has no TTS. J-cut: the source audio
+  [in-pre, out+post] is extracted with ffmpeg (clamped to the file); a soft raised-cosine fade rises over pre and
+  falls over post. Loudness (LUFS) is measured on the [in, out] core only and matched to the narration. The shot's
+  audio span (vo_start..vo_end) is the whole padded clip: shot length = lead + pre + dialogue + post + hold. In
+  timeline.json the dialogue shot carries `"dialogue": {"src_in": in - actual pre, "line_start": video time of in,
+  "line_end": video time of out}` (plus `cues` in video time when present); video_t = vo_start + (source_t - src_in).
+  A negative `lead` slides the padding under the previous shot; a clash with the previous narration warns, falling
+  before the start of the video is an error.
+  Under dialogue the music ducks DLG_DUCK (12 dB) below its gap level: it starts to fall softly DLG_LEAD (0.5) s
+  before vo_start, bottoms out at line_start, rises after line_end and is back by vo_end + DLG_TAIL (0.8) s.
+  `cues` = [{"start", "end", "text"}] (absolute seconds of the SOURCE file; tools/analyze.py suggests them in
+  dialogue.json): when present the SRT converts them to video time (no "Speaker:" prefix; a "/" in the text is a
+  speaker change and each speaker line starts with "- "; a long single-speaker line is split into 2 lines of <= 42
+  characters). Otherwise the SRT gets "Speaker: text". Warns when [in, out] is longer than 3 s (fair use).
+Word times: in timeline.json every voiced shot has `words` = [{"w", "start", "end"}] (video time). With ElevenLabs
+  from the character alignment, with Kokoro and dialogue estimated from letter counts. The render's `kinetic` text
+  uses them.
 
-Müzik (isteğe bağlı): üst düzeyde `music` = cue listesi; parçalar music/tracks.json'dan gelir.
+Music (optional): top-level `music` = list of cues; tracks come from music/tracks.json.
   {"track": id, "from": {"shot": "s010", "edge": "start"|"end", "offset": 0}, "to": {...} | "end",
-   "in": parçanın kaçıncı saniyesinden, "loop_at": döngü noktası (vars. 0), "gain_db": 0, "fade_in": 0.4, "fade_out": 1.5}
-  Seviye: anlatım konuşurken müzik anlatımın ~20 LU altında, ≥0,7 sn'lik boşluklarda ~9 LU altında (atak 0,35 sn,
-  bırakma 1,0 sn). `"key": true` çekimlerde müzik vo_start-1,0 sn'den vo_end+1,5 sn'ye kadar -30 dB'ye iner, sonra
-  1,5 sn'de geri gelir. Parça yetmezse loop_at'tan 2 sn eşit-güç geçişle döner (uyarı basar).
-  `"outro": {"fade": N, "lift": 1.2, "hold": 1.5}`: video son kelimeden N sn sonra biter (`tail` yerine). Son kelimeden
-  sonra müzik `lift` sn'de yumuşakça boşluk seviyesine çıkar, `hold` sn orada kalır, sonra sona uzanan cue kalan
-  N-lift-hold sn'de eşit-güç eğriyle son karede sessizliğe iner. Rapor: build/<id>/music_report.txt
+   "in": start second in the track, "loop_at": loop point (default 0), "gain_db": 0, "fade_in": 0.4, "fade_out": 1.5}
+  Level: while the narration speaks the music sits ~20 LU below it, in gaps of >= 0.7 s ~9 LU below (attack 0.35 s,
+  release 1.0 s). On `"key": true` shots the music drops to -30 dB from vo_start-1.0 s to vo_end+1.5 s, then
+  returns over 1.5 s. If a track runs out it loops from loop_at with a 2 s equal-power crossfade (prints a warning).
+  `"outro": {"fade": N, "lift": 1.2, "hold": 1.5}`: the video ends N s after the last word (instead of `tail`).
+  After the last word the music rises softly to its gap level over `lift` s, stays there for `hold` s, then the cue
+  running to the end fades to silence on the last frame over the remaining N-lift-hold s with an equal-power curve.
+  Report: build/<id>/music_report.txt
 
-Kullanım (depo klasöründen; başka bir çalışma alanı için KURGU_ROOT=<klasör>):
-  python -X utf8 tools/build_essay.py videos/<klasör>/episode.json [--cost] [--offline]
-Çıktı:    build/<id>/audio.wav, build/<id>/timeline.json, build/<id>/narration.json, out/<id>.srt,
-          build/<id>/peaks.json = {"rate": 100, "duration": s, "tracks": {"vo", "dlg", "music", "fx"}}: her katmanın
-          1/100 sn'lik dilimlerdeki en büyük |örnek| değeri, final miks ölçeğinde (yükseklik + limiter kazancı sonrası,
-          müzik ducking sonrası), 0..255 tamsayı (255 = 0 dBFS). Kurgu masası dalga formu için.
+Usage (from the repository folder; KURGU_ROOT=<folder> for another workspace):
+  python -X utf8 tools/build_essay.py videos/<folder>/episode.json [--cost] [--offline]
+Output:   build/<id>/audio.wav, build/<id>/timeline.json, build/<id>/narration.json, out/<id>.srt,
+          build/<id>/peaks.json = {"rate": 100, "duration": s, "tracks": {"vo", "dlg", "music", "fx"}}: the largest
+          |sample| of every layer in 1/100 s slices, at the final mix scale (after loudness + limiter gain and music
+          ducking), integers 0..255 (255 = 0 dBFS). For the editor's waveform.
 """
 import functools
 import hashlib
@@ -65,7 +68,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # build_audio, build_documentary, eleven, kok live next to this file
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # build_audio, build_documentary, eleven, workspace_root live here
 from build_audio import SR, db, decode, limit_gain, loudness, lufs  # noqa: E402
 from build_documentary import add, boom, build_timeline, key_click, srt_time, subtitle_cues  # noqa: E402
 from workspace_root import ROOT  # noqa: E402
@@ -281,7 +284,7 @@ def narrate(tts: Kokoro, vo: str) -> tuple[np.ndarray, list[dict], list[dict]]:
 # ---------------------------------------------------------------- show dialogue
 DLG_PRE, DLG_POST = 0.3, 0.4  # default J-cut padding before `in` / after `out` (s), faded in / out
 DLG_EDGE = 0.005  # click guard when the padding is clamped to 0 by the file edge (s)
-DLG_MAX = 3.0      # fair use (gorsel-muzik-kurallari.md kural 16): original audio at most ~3 s per cut
+DLG_MAX = 3.0      # fair use: original audio at most ~3 s per cut
 SUB_LINE = 42      # TV subtitle line length (characters) for dialogue cues
 
 
@@ -753,7 +756,7 @@ def main(ep_path: str):
     (ROOT / "out").mkdir(exist_ok=True)
     (ROOT / "out" / f"{ep['id']}.srt").write_text(srt, encoding="utf-8")
 
-    print(f"T={total:.2f}s ({total / 60:.1f} dk) shots={len(shots)} frames={frames} LUFS={loudness(out_dir / 'audio.wav'):.1f}")
+    print(f"T={total:.2f}s ({total / 60:.1f} min) shots={len(shots)} frames={frames} LUFS={loudness(out_dir / 'audio.wav'):.1f}")
 
 
 if __name__ == "__main__":

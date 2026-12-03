@@ -105,7 +105,7 @@ export function createComposition(ep, tl, { warn = console.warn } = {}) {
   if (!look) throw new Error(`Unknown look "${ep.look}" (known: ${Object.keys(LOOKS).join(', ')})`);
   // the modern look restyles title / quote / comments / bars; every other episode keeps the default versions
   const SHOT_TYPES = { ...DOC_SHOT_TYPES, ...ESSAY_SHOT_TYPES, ...SCENE_SHOT_TYPES, ...SISYPHUS_SHOT_TYPES, ...ANIMATIC_SHOT_TYPES, ...DESK_SHOT_TYPES, ...MYTH_SHOT_TYPES, ...STICK_SHOT_TYPES, ...(ep.look === 'modern' ? MODERN_SHOT_TYPES : {}) };
-  if ((tl.width ?? W) !== W || (tl.height ?? H) !== H) throw new Error(`belgesel renderer is ${W}x${H}, timeline says ${tl.width}x${tl.height}`);
+  if ((tl.width ?? W) !== W || (tl.height ?? H) !== H) throw new Error(`the renderer is ${W}x${H}, timeline says ${tl.width}x${tl.height}`);
   const stickStyle = ep.stick ?? {};
   setStickStyle(stickStyle); // validate at composition creation (and keep default Caveat for episode 08)
   // frame finish: the look's values, overridden per episode ("finish")

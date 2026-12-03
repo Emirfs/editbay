@@ -1,6 +1,6 @@
-"""Çalışma alanı kökü: videos/<klasör>/episode.json, build/<id>/, cache/, music/, out/.
+"""Workspace root: videos/<folder>/episode.json, build/<id>/, cache/, music/, out/.
 
-KURGU_ROOT ortam değişkeni (editör ve `--root` bunu ayarlar), yoksa bu deponun kökü.
+The KURGU_ROOT environment variable (the editor and `--root` set it), else the root of this repository.
 """
 import os
 from pathlib import Path
