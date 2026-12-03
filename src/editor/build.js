@@ -1,5 +1,5 @@
 // Offline audio/timeline build: `python -X utf8 <app>/tools/build_essay.py <episode.json> --offline` (cwd = workspace,
-// KURGU_ROOT = workspace). The interpreter is KURGU_PYTHON (e.g. a venv's python), else `python`.
+// EDITBAY_ROOT = workspace). The interpreter is EDITBAY_PYTHON (e.g. a venv's python), else `python`.
 // --offline never spends ElevenLabs credits; if the script does not know the flag the build fails instead of running.
 // Coalesced: one build runs, at most one more is queued.
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { APP } from '../lib/workspace.js';
 import { children } from './ffmpeg.js';
 
 const SCRIPT = join(APP, 'tools', 'build_essay.py');
-const PYTHON = process.env.KURGU_PYTHON || 'python';
+const PYTHON = process.env.EDITBAY_PYTHON || 'python';
 const LOG_MAX = 4096;
 
 /** createBuilder({ root, episode (path), onState(state), onDone(ok) }) -> { state(), start() } */
@@ -41,7 +41,7 @@ export function createBuilder({ root, episode, onState, onDone }) {
       const ep = relative(root, episode).replaceAll('\\', '/');
       const cmd = [PYTHON, '-X', 'utf8', SCRIPT, ep, '--offline'];
       append(`$ ${cmd.join(' ')}\n`);
-      const p = Bun.spawn(cmd, { cwd: root, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, KURGU_ROOT: root, PYTHONUNBUFFERED: '1' } });
+      const p = Bun.spawn(cmd, { cwd: root, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, EDITBAY_ROOT: root, PYTHONUNBUFFERED: '1' } });
       children.add(p); // killed with the server
       p.exited.finally(() => children.delete(p));
       const pipe = async (s) => { for await (const chunk of s.pipeThrough(new TextDecoderStream())) append(chunk); };

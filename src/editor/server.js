@@ -1,4 +1,4 @@
-// Kurgu Masası: local browser editor for a video essay (live preview without rendering, time-stamped comments for
+// editbay: local browser editor for a video essay (live preview without rendering, time-stamped comments for
 // the AI assistant, hand edits of episode.json, media upload).
 // Usage: bun src/editor/server.js <episode-id> [--port 5170] [--root <workspace>]   -> http://127.0.0.1:5170
 // Without an id it lists the projects of the workspace (src/lib/workspace.js).
@@ -169,9 +169,9 @@ function saveEpisode(ep, text) {
   return json({ versions: ver(), timingChanged: timing, build, backup });
 }
 
-const PLACEHOLDER = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Kurgu Masası</title>
+const PLACEHOLDER = `<!doctype html><html lang="en"><meta charset="utf-8"><title>editbay</title>
 <body style="font:16px system-ui;background:#111;color:#ddd;padding:40px">
-<h1>Kurgu Masası</h1><p>The server is running, but the client (src/editor/client/index.html) is missing.</p>
+<h1>editbay</h1><p>The server is running, but the client (src/editor/client/index.html) is missing.</p>
 <p><a style="color:#9cf" href="/api/project">/api/project</a></p></body></html>`;
 
 const tail = (path, prefix) => decodeURIComponent(path.slice(prefix.length));
@@ -288,7 +288,7 @@ const server = Bun.serve({
   },
 });
 
-console.log(`Kurgu Masası: ${id}  (${P.E})`);
+console.log(`editbay: ${id}  (${P.E})`);
 console.log(`http://127.0.0.1:${server.port}`); // not "localhost": another dev server on ::1 would answer instead
 lint();
 // a new project has no timeline / audio yet: build them (the client waits for the timeline event)

@@ -25,7 +25,7 @@ export class Overlay {
     this.player = player;
     this.err = h('div.errbar', { hidden: true });
     this.before = h('div.before-label', { hidden: true }, 'BEFORE');
-    this.debug = h('div.debug', { hidden: localStorage.getItem('kurgu.debug') !== '1' });
+    this.debug = h('div.debug', { hidden: localStorage.getItem('editbay.debug') !== '1' });
     this.faces = h('div.faces');
     this.punchPt = h('div.punch-pt', { hidden: true });
     this.pickHint = h('div.pick-hint', { hidden: true }, 'Click the picture to set the focus (Esc: cancel)');
@@ -40,7 +40,7 @@ export class Overlay {
 
   toggleDebug() {
     this.debug.hidden = !this.debug.hidden;
-    localStorage.setItem('kurgu.debug', this.debug.hidden ? '0' : '1');
+    localStorage.setItem('editbay.debug', this.debug.hidden ? '0' : '1');
   }
 
   startPick() {

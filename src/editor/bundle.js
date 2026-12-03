@@ -7,7 +7,7 @@ import { join } from 'node:path';
 export function createBundler(clientDir) {
   const shims = { '^@napi-rs/canvas$': 'canvas_shim.js', '^node:path$': 'path_shim.js' };
   const plugin = {
-    name: 'kurgu-shims',
+    name: 'editbay-shims',
     setup(build) {
       for (const [filter, file] of Object.entries(shims)) {
         build.onResolve({ filter: new RegExp(filter) }, () => ({ path: join(clientDir, file) }));
@@ -20,7 +20,7 @@ export function createBundler(clientDir) {
   const errorScript = (text) => `const msg = ${JSON.stringify(text)};
 const pre = document.createElement('pre');
 pre.style.cssText = 'position:fixed;inset:0;margin:0;padding:24px;background:#1b0d0d;color:#ffb4a8;font:13px/1.5 monospace;white-space:pre-wrap;overflow:auto;z-index:99999';
-pre.textContent = 'Kurgu Masası failed to bundle (app.js):\\n\\n' + msg;
+pre.textContent = 'editbay failed to bundle (app.js):\\n\\n' + msg;
 document.body.append(pre);
 console.error(msg);
 `;

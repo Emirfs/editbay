@@ -1,4 +1,4 @@
-// Command line of Kurgu Masası: projects, builds and the comment loop for the AI assistant.
+// Command line of editbay: projects, builds and the comment loop for the AI assistant.
 // Usage: bun src/cli.js <command> ... [--root <workspace>]   (package.json scripts: bun run new / build / comments ...)
 //   list                                      projects of the workspace
 //   new <id> [--title "Title"] [--folder name]  new project: videos/<folder>/episode.json + media/
@@ -14,7 +14,7 @@ import { createComments, STATUSES } from './editor/comments.js';
 import { projectPaths, readJson, timingChanged, writeEpisode } from './editor/project.js';
 import { APP, cliArgs, listEpisodes, ROOT } from './lib/workspace.js';
 
-const PYTHON = process.env.KURGU_PYTHON || 'python';
+const PYTHON = process.env.EDITBAY_PYTHON || 'python';
 const ID_RE = /^[a-z0-9][a-z0-9._-]*$/i;
 
 const args = cliArgs();
@@ -34,7 +34,7 @@ const need = (v, usage) => v ?? die(`usage: bun src/cli.js ${usage}`);
 /** Run a Python tool in the workspace; exits with its code. */
 function python(script, epFile, extra) {
   const p = Bun.spawnSync([PYTHON, '-X', 'utf8', join(APP, 'tools', script), epFile, ...extra], {
-    cwd: ROOT, stdio: ['inherit', 'inherit', 'inherit'], env: { ...process.env, KURGU_ROOT: ROOT },
+    cwd: ROOT, stdio: ['inherit', 'inherit', 'inherit'], env: { ...process.env, EDITBAY_ROOT: ROOT },
   });
   process.exit(p.exitCode ?? 1);
 }

@@ -1,6 +1,6 @@
 """Episode analysis: hard cuts, faces and show-dialogue alignment in the source videos (for the editor and the fixes).
 
-Usage (from the repository folder; KURGU_ROOT=<folder> for another workspace):
+Usage (from the repository folder; EDITBAY_ROOT=<folder> for another workspace):
   python -X utf8 tools/analyze.py videos/<folder>/episode.json [--only cuts,faces,dialogue] [--force]
 Output: build/<id>/analysis/ (face analysis needs build/<id>/timeline.json: run build_essay.py first)
   cuts.json      {"<src>": {"duration": s, "cuts": [s, ...]}}: hard cuts in every clip/dialogue source the episode uses

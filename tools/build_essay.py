@@ -49,7 +49,7 @@ Music (optional): top-level `music` = list of cues; tracks come from music/track
   running to the end fades to silence on the last frame over the remaining N-lift-hold s with an equal-power curve.
   Report: build/<id>/music_report.txt
 
-Usage (from the repository folder; KURGU_ROOT=<folder> for another workspace):
+Usage (from the repository folder; EDITBAY_ROOT=<folder> for another workspace):
   python -X utf8 tools/build_essay.py videos/<folder>/episode.json [--cost] [--offline]
 Output:   build/<id>/audio.wav, build/<id>/timeline.json, build/<id>/narration.json, out/<id>.srt,
           build/<id>/peaks.json = {"rate": 100, "duration": s, "tracks": {"vo", "dlg", "music", "fx"}}: the largest

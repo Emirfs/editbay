@@ -1,7 +1,7 @@
 // Where the code lives (APP: this repository, with assets/ and tools/) and where the projects live (ROOT: the
 // workspace with videos/<folder>/episode.json, build/<id>/, cache/, music/, out/).
-// ROOT = `--root <dir>` on the command line, else the KURGU_ROOT environment variable, else this repository.
-// `--root` is copied into KURGU_ROOT so child processes (the Python build) see the same workspace.
+// ROOT = `--root <dir>` on the command line, else the EDITBAY_ROOT environment variable, else this repository.
+// `--root` is copied into EDITBAY_ROOT so child processes (the Python build) see the same workspace.
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -9,8 +9,8 @@ export const APP = resolve(import.meta.dir, '../..');
 
 const at = process.argv.indexOf('--root');
 if (at >= 0 && !process.argv[at + 1]) throw new Error('--root needs a folder');
-export const ROOT = resolve(at >= 0 ? process.argv[at + 1] : process.env.KURGU_ROOT || APP);
-process.env.KURGU_ROOT = ROOT;
+export const ROOT = resolve(at >= 0 ? process.argv[at + 1] : process.env.EDITBAY_ROOT || APP);
+process.env.EDITBAY_ROOT = ROOT;
 
 /** process.argv after the script, without `--root <dir>`. */
 export function cliArgs() {

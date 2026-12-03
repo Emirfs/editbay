@@ -1,4 +1,4 @@
-// Kurgu Masası: browser editor of a video-essay episode. Wires the store, the viewer, the timeline and the
+// editbay: browser editor of a video-essay episode. Wires the store, the viewer, the timeline and the
 // panels; keyboard; live updates from the server (SSE).
 import { api, listen } from './api.js';
 import { deleteSelected, splitAt } from './actions.js';
@@ -84,16 +84,16 @@ async function start() {
     for (const p of document.querySelectorAll('.tab')) p.hidden = p.id !== `tab-${name}`;
     overlay.showFaces = name === 'part';
     if (name === 'media') mediaTab.render();
-    localStorage.setItem('kurgu.tab', name);
+    localStorage.setItem('editbay.tab', name);
   };
   for (const b of tabs) b.addEventListener('click', () => showTab(b.dataset.tab));
-  showTab(localStorage.getItem('kurgu.tab') ?? 'comments');
+  showTab(localStorage.getItem('editbay.tab') ?? 'comments');
 
   // ---------------------------------------------------------------------------------------------------------------
   // top bar
   // ---------------------------------------------------------------------------------------------------------------
   $('#title').textContent = store.ep.title ?? store.ep.id;
-  document.title = `Kurgu Masası · ${store.ep.title ?? store.ep.id}`;
+  document.title = `editbay · ${store.ep.title ?? store.ep.id}`;
   const tc = $('#timecode'), playBtn = $('#play');
   $('#to-start').addEventListener('click', () => player.seek(0));
   $('#to-end').addEventListener('click', () => player.seek(store.tl.duration));
@@ -330,10 +330,10 @@ async function start() {
   });
 
   // debug / verification hook (used by the fidelity check; harmless in normal use)
-  window.kurgu = { store, player, timeline, frameReady: (T) => player.frameReady(T), setQuality: setQ };
+  window.editbay = { store, player, timeline, frameReady: (T) => player.frameReady(T), setQuality: setQ };
 }
 
 start().catch((e) => {
-  document.body.append(h('pre.fatal', `Kurgu Masası failed to start:\n${e.stack ?? e.message}`));
+  document.body.append(h('pre.fatal', `editbay failed to start:\n${e.stack ?? e.message}`));
   console.error(e);
 });

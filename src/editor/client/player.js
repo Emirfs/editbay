@@ -19,7 +19,7 @@ export class Player {
     this.playing = false;
     this.reverse = 0; // J: seconds of playhead per second backwards (manual clock, audio paused)
     this.dirty = true;
-    this.quality = localStorage.getItem('kurgu.quality') ?? 'half';
+    this.quality = localStorage.getItem('editbay.quality') ?? 'half';
     this.listeners = new Set();
     this.overlay = null; // (ctx, T, scale) extra drawing after the frame (media preview)
     this.preview = null; // { draw(ctx, k) } replaces the composition (Media tab)
@@ -37,7 +37,7 @@ export class Player {
 
   setQuality(q) {
     this.quality = QUALITY[q] ? q : 'half';
-    localStorage.setItem('kurgu.quality', this.quality);
+    localStorage.setItem('editbay.quality', this.quality);
     const k = QUALITY[this.quality];
     this.canvas.width = Math.round(W * k);
     this.canvas.height = Math.round(H * k);

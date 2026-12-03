@@ -15,7 +15,7 @@ export class Comments {
     this.player = player;
     this.overlay = overlay;
     this.timeline = timeline;
-    this.filter = localStorage.getItem('kurgu.commentFilter') ?? 'open';
+    this.filter = localStorage.getItem('editbay.commentFilter') ?? 'open';
     this.selected = null;
     this.ab = null; // { id, comp } while the BEFORE view is on
     this.list = h('div.c-list');
@@ -44,7 +44,7 @@ export class Comments {
     for (const c of store.comments) if (c.status === 'done') counts.done++; else counts.open++;
     this.filters.replaceChildren(...[['open', 'Open'], ['done', 'Done'], ['all', 'All']].map(([k, label]) => h('button', {
       class: this.filter === k ? 'on' : '',
-      on: { click: () => { this.filter = k; localStorage.setItem('kurgu.commentFilter', k); this.render(); } },
+      on: { click: () => { this.filter = k; localStorage.setItem('editbay.commentFilter', k); this.render(); } },
     }, `${label} ${counts[k]}`)));
     const rows = store.comments
       .filter((c) => this.filter === 'all' || (this.filter === 'done' ? c.status === 'done' : c.status !== 'done'))
