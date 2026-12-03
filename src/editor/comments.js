@@ -1,11 +1,11 @@
-// <episode>/yorumlar.json: time-stamped comments between the owner ("kanal") and the AI assistant ("ai"; "claude" is
+// <episode>/comments.json: time-stamped comments between the owner ("user") and the AI assistant ("ai"; "claude" is
 // the same role in older files). The assistant edits the file too (src/cli.js yanitla, or by hand), so every operation
 // re-reads it from disk (sync read-modify-write, so requests inside this server never interleave) and writes atomically.
 import { readFileSync } from 'node:fs';
 import { writeAtomic } from './files.js';
 
-export const AUTHORS = ['kanal', 'ai', 'claude'];
-export const STATUSES = ['acik', 'yapildi', 'soru'];
+export const AUTHORS = ['user', 'ai', 'claude'];
+export const STATUSES = ['open', 'done', 'question'];
 
 export class CommentError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -23,8 +23,8 @@ export function createComments(file, onWrite) {
       throw e;
     }
     let data;
-    try { data = JSON.parse(text); } catch (e) { throw new CommentError(500, `yorumlar.json okunamadı: ${e.message}`); }
-    if (!Array.isArray(data?.comments)) throw new CommentError(500, 'yorumlar.json: "comments" dizisi yok');
+    try { data = JSON.parse(text); } catch (e) { throw new CommentError(500, `comments.json okunamadı: ${e.message}`); }
+    if (!Array.isArray(data?.comments)) throw new CommentError(500, 'comments.json: "comments" dizisi yok');
     return data;
   }
   function save(data) {
@@ -54,8 +54,8 @@ export function createComments(file, onWrite) {
       let id;
       do id = newId(); while (data.comments.some((c) => c.id === id));
       const c = {
-        id, t0: b.t0, t1: b.t1 ?? null, shot: b.shot ?? null, text: b.text, author: b.author ?? 'kanal',
-        status: b.status ?? 'acik', created: now, updated: now, replies: [], before: b.before ?? null,
+        id, t0: b.t0, t1: b.t1 ?? null, shot: b.shot ?? null, text: b.text, author: b.author ?? 'user',
+        status: b.status ?? 'open', created: now, updated: now, replies: [], before: b.before ?? null,
       };
       data.comments.push(c);
       save(data);
@@ -65,13 +65,13 @@ export function createComments(file, onWrite) {
       checkFields(b ?? {});
       if (b.reply !== undefined) {
         if (typeof b.reply?.text !== 'string' || !b.reply.text.trim()) bad('reply.text boş olamaz');
-        if (!AUTHORS.includes(b.reply.author ?? 'kanal')) bad(`reply.author: ${AUTHORS.join(' | ')}`);
+        if (!AUTHORS.includes(b.reply.author ?? 'user')) bad(`reply.author: ${AUTHORS.join(' | ')}`);
       }
       const data = load();
       const c = find(data, id);
       for (const k of ['text', 'status', 't0', 't1', 'shot', 'before']) if (k in b) c[k] = b[k];
       const now = new Date().toISOString();
-      if (b.reply) (c.replies ??= []).push({ author: b.reply.author ?? 'kanal', text: b.reply.text, at: now });
+      if (b.reply) (c.replies ??= []).push({ author: b.reply.author ?? 'user', text: b.reply.text, at: now });
       c.updated = now;
       save(data);
       return c;

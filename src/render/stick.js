@@ -2,7 +2,7 @@
 // small set, a white stick body with a big expressive head, an optional HELLO badge and yellow hand-lettered notes.
 // One scene clock runs across parts (like myth.js): scene time S = clock + part time; every key time below is in S.
 // Shot spec: { "type": "stick", ...fields below }. Episode "stick": {"font": "<family>"} selects the note font via
-// setStickStyle; default Caveat preserves episode 08. Lab: bun src/belgesel/stick_lab.js <spec.json> [--stills S1,S2]
+// setStickStyle; default Caveat preserves episode 08. Lab: bun src/render/stick_lab.js <spec.json> [--stills S1,S2]
 // [--video out.mp4 --dur N] [--audio wav]; lab spec "font" overrides independently.
 //
 // World: 1920 x 1080 at zoom 1, floor (feet baseline) y = 905, stage horizon y = 430. Rooms: wall meets floor at y = 720.

@@ -1,13 +1,13 @@
-// Suggested "expo" (EV stops) for every clip part of an episode, for the "sinema" grade (clip_node.js): the
+// Suggested "expo" (EV stops) for every clip part of an episode, for the "cinema" grade (clip_node.js): the
 // prototype's exposure normalisation measured once instead of per frame.
 // One frame per clip part, sampled mid-span (source time in + span / 2 x rate), cover-cropped like the render:
 //   key  = log-average linear luminance  exp(mean(log(Y + 1e-4)))
 //   gain = clamp(0.12 / key, 0.40, 1.6),  expo = log2(gain)
 // Usage (from the repository):
-//   bun src/belgesel/sinema_expo.js <episode-id> [--root <workspace>] [--episode-dir d] [--build-dir d]
+//   bun src/render/cinema_expo.js <episode-id> [--root <workspace>] [--episode-dir d] [--build-dir d]
 // Output: one line per clip part (tab separated), then nothing else:
 //   <shot>[@<cut at>s]  <src>@<source s>  key=<0.0000>  expo=<+0.00>  [now=<expo set in episode.json>]  [grade=<grade>]
-// `grade=` is shown when the part is not graded "sinema" (the suggestion only applies to sinema).
+// `grade=` is shown when the part is not graded "cinema" (the suggestion only applies to sinema).
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -19,7 +19,7 @@ const SW = 480, SH = 270; // the key is a mean over the picture: a quarter-size 
 const argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(`--${k}`); return i >= 0 ? argv[i + 1] : undefined; };
 const id = argv.find((a, i) => !a.startsWith('--') && !argv[i - 1]?.startsWith('--'));
-if (!id) throw new Error('usage: bun src/belgesel/sinema_expo.js <episode-id> [--root dir] [--episode-dir d] [--build-dir d]');
+if (!id) throw new Error('usage: bun src/render/cinema_expo.js <episode-id> [--root dir] [--episode-dir d] [--build-dir d]');
 
 const epDir = resolve(opt('episode-dir') ?? findEpisodeDir(id));
 const buildDir = resolve(opt('build-dir') ?? join(ROOT, 'build', id));
@@ -52,6 +52,6 @@ for (const g of segs) {
   const who = g.s.parts.length > 1 ? `${g.s.id}@${+g.p.at.toFixed(2)}s` : g.s.id;
   const cols = [who, `${p.src}@${at.toFixed(2)}`, `key=${k.toFixed(4)}`, `expo=${expo >= 0 ? '+' : ''}${expo.toFixed(2)}`];
   if (p.expo !== undefined) cols.push(`now=${p.expo}`);
-  if (p.grade !== 'sinema') cols.push(`grade=${p.grade ?? 'bw'}`);
+  if (p.grade !== 'cinema') cols.push(`grade=${p.grade ?? 'bw'}`);
   console.log(cols.join('\t'));
 }

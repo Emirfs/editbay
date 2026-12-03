@@ -2,9 +2,9 @@
 // clip_node.js). Each frame: the clip part under T gets its <video> at source time in + (T - start) * rate, drawn
 // cover-scaled and graded into a 1920x1080 canvas that essay_shots.js clip() reads. The next clip parts are
 // preloaded and parked on their first frame so a cut shows its picture at once. Photos/drawings: registerMedia.
-import { clipFrames } from '../../belgesel/clip_frames.js';
-import { H, W } from '../../belgesel/look.js';
-import { hasMedia, registerMedia } from '../../belgesel/shots.js';
+import { clipFrames } from '../../render/clip_frames.js';
+import { H, W } from '../../render/look.js';
+import { hasMedia, registerMedia } from '../../render/shots.js';
 import { createCanvas } from './canvas_shim.js';
 import { mediaUrl } from './api.js';
 
@@ -14,7 +14,7 @@ export const GRADE_CSS = {
   bw: 'grayscale(1) contrast(1.12) brightness(0.985) sepia(0.08)',
   color: 'saturate(0.92) contrast(1.04)',
   // film print (LUT + halation in the render): lifted blacks, compressed saturation, warm print; no expo / glow
-  sinema: 'contrast(0.88) saturate(0.74) sepia(0.14) brightness(0.96)',
+  cinema: 'contrast(0.88) saturate(0.74) sepia(0.14) brightness(0.96)',
 };
 
 const POOL = 3; // current + next 2 (audio + SSE + these stay under the browser's 6 connections per host)

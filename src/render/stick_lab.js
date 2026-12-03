@@ -1,6 +1,6 @@
 // Lab for the "stick" shot type (stick.js): renders one spec without an episode.
 // Usage (from the repository; --root <workspace> picks the workspace whose build/ gets the output):
-//   bun src/belgesel/stick_lab.js <spec.json> [--stills S1,S2] [--video out.mp4 --dur N] [--audio wav]
+//   bun src/render/stick_lab.js <spec.json> [--stills S1,S2] [--video out.mp4 --dur N] [--audio wav]
 // spec.json = a stick shot spec ({ "set": ..., "actors": [...] }); optional "dur" (seconds) is the part length used
 // for the camera move (default: --dur, else 6); optional "font" = the note font (like episode "stick": {"font"}).
 // Stills are part times t (scene time = clock + t), written to
@@ -18,7 +18,7 @@ import { setStickStyle, setVoicePeaks, STICK_SHOT_TYPES } from './stick.js';
 const OUT = join(ROOT, 'build/stick-lab');
 const argv = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < argv.length; i++) argv[i].startsWith('--') ? (opt[argv[i].slice(2)] = argv[++i]) : pos.push(argv[i]);
-if (!pos[0]) throw new Error('usage: bun src/belgesel/stick_lab.js <spec.json> [--stills S1,S2] [--video out.mp4 --dur N] [--audio wav]');
+if (!pos[0]) throw new Error('usage: bun src/render/stick_lab.js <spec.json> [--stills S1,S2] [--video out.mp4 --dur N] [--audio wav]');
 const specFile = resolve(pos[0]);
 const spec = JSON.parse(readFileSync(specFile, 'utf8'));
 const name = basename(specFile).replace(/\.json$/, '');

@@ -395,7 +395,7 @@ const GRADES = {
 const MAX_SIDE = 3840;
 const media = new Map();
 // grade: undefined = the channel's monochrome grade for that kind; 'modern' = clean colour (video-essay modern look);
-// 'sinema' = the film-print grade of clips (clip_node.js), pointwise part only (no expo, halation or bloom)
+// 'cinema' = the film-print grade of clips (clip_node.js), pointwise part only (no expo, halation or bloom)
 const mediaKey = (kind, src, grade) => (grade && grade !== 'bw' ? `${kind}:${src}:${grade}` : `${kind}:${src}`);
 
 /** Clean colour grade: slight S-curve contrast, natural saturation, blacks barely lifted. */
@@ -415,8 +415,8 @@ function gradeModern(a) {
   }
 }
 
-/** "sinema" film print (same math as assets/luts/sinema_lut.py): filmic curve, print black/white, saturation, split tone. */
-function gradeSinema(a) {
+/** "cinema" film print (same math as assets/luts/cinema_lut.py): filmic curve, print black/white, saturation, split tone. */
+function gradeCinema(a) {
   const A = 0.22, B = 0.30, C = 0.10, D = 0.20, E = 0.01, F = 0.30;
   const f = (v) => (v * (A * v + C * B) + D * E) / (v * (A * v + B) + D * F) - E / F;
   const tone = new Float32Array(256);
@@ -439,7 +439,7 @@ function gradeSinema(a) {
 
 /**
  * Grade a decoded image (anything drawImage takes, with width/height) into the media store, so draw() stays
- * synchronous: monochrome unless grade 'modern' / 'sinema'. The platform decodes the file (Bun render: media_node.js loadMedia;
+ * synchronous: monochrome unless grade 'modern' / 'cinema'. The platform decodes the file (Bun render: media_node.js loadMedia;
  * browser editor: its loader) and calls this once per kind + src + grade.
  */
 export function registerMedia(kind, src, grade, img) {
@@ -451,7 +451,7 @@ export function registerMedia(kind, src, grade, img) {
   const px = g.getImageData(0, 0, c.width, c.height);
   const a = px.data;
   if (grade === 'modern') gradeModern(a);
-  else if (grade === 'sinema') gradeSinema(a);
+  else if (grade === 'cinema') gradeCinema(a);
   else {
     const lut = new Uint8ClampedArray(256);
     for (let i = 0; i < 256; i++) lut[i] = GRADES[kind](i / 255) * 255;

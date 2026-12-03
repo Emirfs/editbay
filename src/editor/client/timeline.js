@@ -1,7 +1,7 @@
 // Canvas-drawn timeline: ruler + tracks (İşaretler, Görüntü, Yazı, Anlatım, Dizi sesi, Müzik, Efekt) with
 // hit-testing, zoom/scroll, seeking and dragging a cut's `at` inside its shot.
-import { clipFrames } from '../../belgesel/clip_frames.js';
-import { H, W } from '../../belgesel/look.js';
+import { clipFrames } from '../../render/clip_frames.js';
+import { H, W } from '../../render/look.js';
 import { createCanvas } from './canvas_shim.js';
 import { thumbUrl } from './api.js';
 import { edit, partSource, select, setRange, store } from './store.js';
@@ -22,7 +22,7 @@ const TRACKS = [
 const C = {
   bg: '#0d0d0e', head: '#121213', ruler: '#151516', rulerText: '#949494', grid: '#1d1d1f', text: '#e6e6e6',
   dim: '#9a9a9a', shotA: '#1e2124', shotB: '#2a2d31', sel: '#ff5a36', playhead: '#ff5a36', range: 'rgba(255,90,54,0.10)',
-  block: '#22262b', blockB: '#2b3036', comment: '#e8c547', hata: '#e5566f', uyari: '#e8963c', bilgi: '#8a8a8a',
+  block: '#22262b', blockB: '#2b3036', comment: '#e8c547', error: '#e5566f', warning: '#e8963c', info: '#8a8a8a',
   wave: { vo: '#4f86a8', dlg: '#b08850', music: '#6f8f58', fx: '#a05a5a' }, highlight: '#e8c547',
 };
 const FX_MARK = { punchIn: 'P+', punchOut: 'P−', whip: 'W', flash: 'F' };
@@ -125,7 +125,7 @@ export class Timeline {
     for (const n of p.narration ?? []) if (!n.speaker) vo.push({ t0: n.start, t1: n.end, label: n.text, shot: n.shot });
     const marks = [];
     for (const c of store.comments) marks.push({ t0: c.t0, t1: c.t1 ?? c.t0, label: c.text, comment: c, color: C.comment });
-    for (const l of p.lint ?? []) marks.push({ t0: l.t0 ?? 0, t1: l.t1 ?? l.t0 ?? 0, label: `${l.severity}: ${l.msg}`, lint: l, shot: l.shot, color: C[l.severity] ?? C.bilgi });
+    for (const l of p.lint ?? []) marks.push({ t0: l.t0 ?? 0, t1: l.t1 ?? l.t0 ?? 0, label: `${l.severity}: ${l.msg}`, lint: l, shot: l.shot, color: C[l.severity] ?? C.info });
     marks.sort((a, b) => (a.lint ? 0 : 1) - (b.lint ? 0 : 1)); // comments on top
     this.items = {
       marks, text, vo, dlg, fx,

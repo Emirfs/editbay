@@ -1,16 +1,16 @@
-"""Bölüm analizi: kaynak videolardaki sert kesmeler, yüzler ve dizi diyaloğu hizalaması (kurgu masası ve düzeltmeler için).
+"""Bölüm analizi: kaynak videosdaki sert kesmeler, yüzler ve dizi diyaloğu hizalaması (kurgu masası ve düzeltmeler için).
 
 Kullanım (depo klasöründen; başka bir çalışma alanı için KURGU_ROOT=<klasör>):
-  python -X utf8 araclar/analiz.py videolar/<klasör>/episode.json [--only cuts,faces,dialogue] [--force]
-Çıktı: build/<id>/analiz/ (yüz analizi build/<id>/timeline.json ister: önce build_essay.py çalıştırılır)
-  kesmeler.json  {"<src>": {"duration": s, "cuts": [s, ...]}}: bölümün kullandığı her klip/diyalog kaynağındaki (shot.src,
+  python -X utf8 tools/analyze.py videos/<klasör>/episode.json [--only cuts,faces,dialogue] [--force]
+Çıktı: build/<id>/analysis/ (yüz analizi build/<id>/timeline.json ister: önce build_essay.py çalıştırılır)
+  cuts.json  {"<src>": {"duration": s, "cuts": [s, ...]}}: bölümün kullandığı her klip/diyalog kaynağındaki (shot.src,
                  shot.cuts[].shot.src, dialogue.src; yol media_dir'e göre) sert kesmeler. ffmpeg sahne skoru
                  (320 px'e küçültülmüş tam çözümleme, select='gt(scene,0.3)' + showinfo); zaman = yeni planın ilk karesi.
-  yuzler.json    {"<src>": {"step": 0.5, "w", "h", "samples": [{"t": s, "faces": [{"x", "y", "w", "h", "score"}]}]}}:
+  faces.json    {"<src>": {"step": 0.5, "w", "h", "samples": [{"t": s, "faces": [{"x", "y", "w", "h", "score"}]}]}}:
                  yalnızca bölümde kullanılan kaynak aralıklarının (her görsel parçanın kaynak aralığı ±2 sn) çevresinde,
                  0,5 sn'lik ızgarada. x/y = yüz merkezi, w/h = yüz boyu; hepsi kaynak karesine göre 0..1.
                  Dedektör: OpenCV YuNet (cache/models/ altına bir kez iner); inemezse Haar (rapor söyler).
-  diyalog.json   {"<shotId>": {"src", "in", "out", "heard", "match", "words": [{"w", "start", "end", "p"}],
+  dialogue.json   {"<shotId>": {"src", "in", "out", "heard", "match", "words": [{"w", "start", "end", "p"}],
                  "suggest": {"in", "out"}, "cues": [{"start", "end", "text"}], "missing": [...]}}: faster-whisper
                  (small.en, CPU int8, kelime zamanlı) kaynağın [in-1,5, out+1,5] sesinde. Zamanlar kaynak dosyanın mutlak
                  saniyeleri. match = dialogue.text kelimelerinin sırasıyla duyulma oranı (yazım farkı benzerlikle sayılır).
@@ -23,7 +23,7 @@ Kullanım (depo klasöründen; başka bir çalışma alanı için KURGU_ROOT=<kl
                  kelimesinden sonra ve isim öbeğinin içinde asla). Cue sınırı önce cümle sonu ve konuşmacı değişimi,
                  sonra virgül/yan cümle; en kısa 0,8 sn. Metin dialogue.text'ten gelir, iki konuşmacı aynı cue'da
                  "- A\\n- B". Doğrudan episode.json > dialogue.cues'a kopyalanabilir (build_essay.py SRT'de kullanır).
-Önbellek: build/<id>/analiz/onbellek/; girdisi (dosya yolu, boyutu, mtime, parametreler) değişmeyen iş yeniden yapılmaz.
+Önbellek: build/<id>/analysis/onbellek/; girdisi (dosya yolu, boyutu, mtime, parametreler) değişmeyen iş yeniden yapılmaz.
   Diyalogda yalnızca whisper dökümü (kaynak penceresine bağlı) saklanır; metin değişince hizalama/cue anında yeniden
   hesaplanır. --force hepsini yeniden hesaplar. Kesme ve yüz işleri dosya başına ayrı süreçte paralel koşar.
 Konsol raporu: diyalog başına match ve in/out farkları, en çok kesme içeren dosyalar, kullanılan yüz dedektörü.
@@ -43,7 +43,7 @@ import numpy as np
 
 os.environ.setdefault("OPENCV_LOG_LEVEL", "ERROR")  # cv2 5 warns once per detector about dnn targets
 
-from kok import ROOT  # noqa: E402  (this file's folder is sys.path[0])
+from workspace_root import ROOT  # noqa: E402  (this file's folder is sys.path[0])
 MODELS = ROOT / "cache" / "models"
 YUNET_URL = ("https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/"
              "face_detection_yunet_2023mar.onnx")
@@ -110,7 +110,7 @@ def clip_sources(ep: dict) -> list[str]:
 
 
 def _word_at(v, placed_shot: dict) -> float:
-    """A cut time: seconds, or {"word", "delay", "nth"} resolved like render/src/belgesel/compose.js (shot-relative)."""
+    """A cut time: seconds, or {"word", "delay", "nth"} resolved like src/render/compose.js (shot-relative)."""
     if not isinstance(v, dict):
         return float(v)
     key = lambda w: re.sub(r"[^a-z0-9']", "", w.lower().replace("\u2018", "'").replace("\u2019", "'"))
@@ -523,8 +523,8 @@ def main() -> None:
     force = "--force" in args
     ep = json.loads(ep_file.read_text(encoding="utf-8"))
     media = ep_file.parent / ep.get("media_dir", "media")
-    out_dir = ROOT / "build" / ep["id"] / "analiz"
-    cache_dir = out_dir / "onbellek"
+    out_dir = ROOT / "build" / ep["id"] / "analysis"
+    cache_dir = out_dir / "cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
     sources = clip_sources(ep)
     missing = [s for s in sources if not (media / s).exists()]
@@ -598,11 +598,11 @@ def main() -> None:
     write = lambda name, data: (out_dir / name).write_text(json.dumps(data, ensure_ascii=False, indent=1),  # noqa: E731
                                                            encoding="utf-8")
     if "cuts" in only:
-        write("kesmeler.json", results["cuts"])
+        write("cuts.json", results["cuts"])
     if "faces" in only:
-        write("yuzler.json", results["faces"])
+        write("faces.json", results["faces"])
     if "dialogue" in only:
-        write("diyalog.json", dialogue)
+        write("dialogue.json", dialogue)
 
     # ---- report
     if "dialogue" in only:

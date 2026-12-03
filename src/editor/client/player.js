@@ -1,10 +1,10 @@
 // Viewer + transport. Master clock: the <audio> of the episode mix. Each animation frame takes T from the audio
 // (playing) or the playhead (paused), makes the clip frame current (videos.js) and draws comp.renderAt into the
 // viewer canvas (Yarım: 960x540 with ctx.scale(0.5), Tam: 1920x1080).
-import { H, W } from '../../belgesel/look.js';
+import { H, W } from '../../render/look.js';
 import { ClipFeeder, imagesReady, loadImages } from './videos.js';
 
-const QUALITY = { yarim: 0.5, tam: 1 };
+const QUALITY = { half: 0.5, full: 1 };
 
 export class Player {
   /** getComp() -> the composition to draw (the store's, or the ÖNCE one). */
@@ -19,7 +19,7 @@ export class Player {
     this.playing = false;
     this.reverse = 0; // J: seconds of playhead per second backwards (manual clock, audio paused)
     this.dirty = true;
-    this.quality = localStorage.getItem('kurgu.kalite') ?? 'yarim';
+    this.quality = localStorage.getItem('kurgu.quality') ?? 'half';
     this.listeners = new Set();
     this.overlay = null; // (ctx, T, scale) extra drawing after the frame (media preview)
     this.preview = null; // { draw(ctx, k) } replaces the composition (Medya tab)
@@ -36,8 +36,8 @@ export class Player {
   onTick(fn) { this.listeners.add(fn); }
 
   setQuality(q) {
-    this.quality = QUALITY[q] ? q : 'yarim';
-    localStorage.setItem('kurgu.kalite', this.quality);
+    this.quality = QUALITY[q] ? q : 'half';
+    localStorage.setItem('kurgu.quality', this.quality);
     const k = QUALITY[this.quality];
     this.canvas.width = Math.round(W * k);
     this.canvas.height = Math.round(H * k);

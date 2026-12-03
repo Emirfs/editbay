@@ -1,5 +1,5 @@
 // Where an episode's files live, their versions (mtimeMs), the timing diff that decides whether a save needs a new
-// audio build, and episode.json writes with a backup in <episode>/_gecmis/.
+// audio build, and episode.json writes with a backup in <episode>/_history/.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { findEpisodeDir, ROOT } from '../lib/workspace.js';
@@ -15,9 +15,9 @@ export function projectPaths(id) {
   const editor = join(B, 'editor');
   return {
     E, B, editor,
-    episode: join(E, 'episode.json'), comments: join(E, 'yorumlar.json'), history: join(E, '_gecmis'),
+    episode: join(E, 'episode.json'), comments: join(E, 'comments.json'), history: join(E, '_history'),
     timeline: join(B, 'timeline.json'), audio: join(B, 'audio.wav'), narration: join(B, 'narration.json'),
-    peaks: join(B, 'peaks.json'), analysis: join(B, 'analiz'),
+    peaks: join(B, 'peaks.json'), analysis: join(B, 'analysis'),
     lint: join(editor, 'lint.json'), thumbs: join(editor, 'thumbs'), proxy: join(editor, 'proxy'),
     mediaCache: join(editor, 'media.json'), preview: join(editor, 'preview.m4a'),
   };
@@ -62,7 +62,7 @@ const pad = (n, w = 2) => String(n).padStart(w, '0');
 const stamp = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${pad(d.getMilliseconds(), 3)}`;
 const HISTORY_RE = /^episode-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)-(\d{3})(?:-\d+)?\.json$/;
 
-/** Copy the current episode.json into _gecmis/ (newest HISTORY_KEEP kept); returns the backup's file name. */
+/** Copy the current episode.json into _history/ (newest HISTORY_KEEP kept); returns the backup's file name. */
 function backup(P) {
   if (!existsSync(P.episode)) return null;
   mkdirSync(P.history, { recursive: true });

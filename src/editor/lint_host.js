@@ -1,12 +1,12 @@
 // Runs the optional lint rules in src/editor/lint.js (`lintEpisode({ ep, tl, comp, analysis })`) after every
-// episode / timeline / analysis / code change. Missing lint.js -> []; a compose or lint exception -> one 'hata' item.
+// episode / timeline / analysis / code change. Missing lint.js -> []; a compose or lint exception -> one 'error' item.
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createComposition } from '../belgesel/compose.js';
+import { createComposition } from '../render/compose.js';
 
 const LINT = join(import.meta.dir, 'lint.js');
-const failure = (kind, e) => [{ id: `${kind}-hata`, kind, severity: 'hata', t0: null, t1: null, shot: null, msg: String(e?.message ?? e) }];
+const failure = (kind, e) => [{ id: `${kind}-error`, kind, severity: 'error', t0: null, t1: null, shot: null, msg: String(e?.message ?? e) }];
 
 /** Lint items for the current files. */
 export async function runLint({ ep, tl, analysis }) {

@@ -1,8 +1,8 @@
 // Editor state: the project from the server, the working copy of episode.json, its composition, selection,
 // undo/redo and autosave. Panels listen with store.on(event, fn); events: 'project', 'ep', 'comp', 'select',
 // 'range', 'save', 'build', 'comments', 'lint', 'analysis', 'media', 'error'.
-import { createComposition } from '../../belgesel/compose.js';
-import { setVoicePeaks } from '../../belgesel/stick.js';
+import { createComposition } from '../../render/compose.js';
+import { setVoicePeaks } from '../../render/stick.js';
 import { api } from './api.js';
 
 const UNDO_DEPTH = 200;

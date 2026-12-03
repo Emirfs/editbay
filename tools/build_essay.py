@@ -8,7 +8,7 @@ Ses motoru `episode.json` > `voice.engine`:
 `[pause:N]` etiketlerinin yerine N sn sessizlik konur. Çekim sınırları belgesel hattındaki kuralla hesaplanır:
 start -> lead (sessizlik) -> anlatım -> hold (sessizlik) -> sonraki çekim.
 
-Kredi hesabı (hiç istek atmaz): python -X utf8 araclar/build_essay.py <episode.json> --cost
+Kredi hesabı (hiç istek atmaz): python -X utf8 tools/build_essay.py <episode.json> --cost
   ElevenLabs'te seslendirme 1 karakter = 1 kredi (eleven_v4 / v3 / multilingual_v2; Flash modelleri 0,5).
   Rapor: toplam karakter, önbellekte olmayan (harcanacak) karakter, en uzun parçalar.
 Kredi harcamadan derleme: `--offline` → ElevenLabs parçalarından biri bile önbellekte yoksa hiçbir şey üretmeden
@@ -29,14 +29,14 @@ Dizi diyaloğu: `"vo": ""` + `"dialogue": {"src": "dizi/x.mp4", "in": 12.3, "out
   dolguyu önceki çekimin altına kaydırır; önceki anlatımla çakışırsa uyarı, videonun başından önceye düşerse hata.
   Müzik diyalog altında boşluk seviyesinin DLG_DUCK (12 dB) altına iner: vo_start'tan DLG_LEAD (0,5) sn önce
   yumuşakça inmeye başlar, line_start'ta dibe varır; line_end'den sonra kalkar, vo_end + DLG_TAIL (0,8) sn'de yerindedir.
-  `cues` = [{"start", "end", "text"}] (KAYNAK dosyanın mutlak saniyeleri; araclar/analiz.py diyalog.json önerir):
+  `cues` = [{"start", "end", "text"}] (KAYNAK dosyanın mutlak saniyeleri; tools/analyze.py dialogue.json önerir):
   varsa SRT bunları video zamanına çevirip kullanır ("Konuşmacı:" öneki yok; metindeki "/" konuşmacı değişimidir ve
   her konuşmacı satırı "- " ile başlar; tek konuşmacılı uzun satır ≤42 karakterlik 2 satıra bölünür). Yoksa SRT'ye
   "Speaker: text" yazılır. [in, out] 3 sn'den uzunsa uyarı verir (kural 16).
 Kelime zamanları: timeline.json'da her sesli çekimde `words` = [{"w", "start", "end"}] (video zamanı). ElevenLabs'te
   karakter hizalamasından, Kokoro ve diyalogda harf sayısına göre tahmini. Render'daki `kinetic` yazı bunları kullanır.
 
-Müzik (isteğe bağlı): üst düzeyde `music` = cue listesi; parçalar muzik/parcalar.json'dan gelir.
+Müzik (isteğe bağlı): üst düzeyde `music` = cue listesi; parçalar music/tracks.json'dan gelir.
   {"track": id, "from": {"shot": "s010", "edge": "start"|"end", "offset": 0}, "to": {...} | "end",
    "in": parçanın kaçıncı saniyesinden, "loop_at": döngü noktası (vars. 0), "gain_db": 0, "fade_in": 0.4, "fade_out": 1.5}
   Seviye: anlatım konuşurken müzik anlatımın ~20 LU altında, ≥0,7 sn'lik boşluklarda ~9 LU altında (atak 0,35 sn,
@@ -47,7 +47,7 @@ Müzik (isteğe bağlı): üst düzeyde `music` = cue listesi; parçalar muzik/p
   N-lift-hold sn'de eşit-güç eğriyle son karede sessizliğe iner. Rapor: build/<id>/music_report.txt
 
 Kullanım (depo klasöründen; başka bir çalışma alanı için KURGU_ROOT=<klasör>):
-  python -X utf8 araclar/build_essay.py videolar/<klasör>/episode.json [--cost] [--offline]
+  python -X utf8 tools/build_essay.py videos/<klasör>/episode.json [--cost] [--offline]
 Çıktı:    build/<id>/audio.wav, build/<id>/timeline.json, build/<id>/narration.json, out/<id>.srt,
           build/<id>/peaks.json = {"rate": 100, "duration": s, "tracks": {"vo", "dlg", "music", "fx"}}: her katmanın
           1/100 sn'lik dilimlerdeki en büyük |örnek| değeri, final miks ölçeğinde (yükseklik + limiter kazancı sonrası,
@@ -65,13 +65,13 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # build_audio, build_belgesel, eleven, kok live next to this file
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # build_audio, build_documentary, eleven, kok live next to this file
 from build_audio import SR, db, decode, limit_gain, loudness, lufs  # noqa: E402
-from build_belgesel import add, boom, build_timeline, key_click, srt_time, subtitle_cues  # noqa: E402
-from kok import ROOT  # noqa: E402
+from build_documentary import add, boom, build_timeline, key_click, srt_time, subtitle_cues  # noqa: E402
+from workspace_root import ROOT  # noqa: E402
 
 CACHE = ROOT / "cache" / "kokoro"
-MUSIC_LIB = ROOT / "muzik"
+MUSIC_LIB = ROOT / "music"
 KOKORO_SR = 24000
 SENT_GAP = 0.35
 PAUSE = re.compile(r"\[pause:([\d.]+)\]")
@@ -117,7 +117,7 @@ ELEVEN_CREDITS = {"eleven_flash_v2_5": 0.5, "eleven_flash_v2": 0.5, "eleven_turb
 
 
 class Eleven:
-    """ElevenLabs TTS, one request per [pause]-delimited chunk, cached on disk by araclar/eleven.py."""
+    """ElevenLabs TTS, one request per [pause]-delimited chunk, cached on disk by tools/eleven.py."""
 
     def __init__(self, voice: dict, offline: bool = False):
         if not voice.get("voice_id"):
@@ -414,7 +414,7 @@ DLG_DUCK, DLG_LEAD, DLG_TAIL = -12.0, 0.5, 0.8
 
 
 def music_library() -> dict:
-    return {t["id"]: t for t in json.loads((MUSIC_LIB / "parcalar.json").read_text(encoding="utf-8"))["tracks"]}
+    return {t["id"]: t for t in json.loads((MUSIC_LIB / "tracks.json").read_text(encoding="utf-8"))["tracks"]}
 
 
 def validate_music(ep: dict) -> dict:

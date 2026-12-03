@@ -159,12 +159,12 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0
 .reply-in { width: 100%; height: 26px !important; }
 .badge { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #2a2a2d; color: var(--muted); }
 .badge.ai { background: #17233a; color: var(--ai); }
-.badge.kanal { background: #2a2a2d; color: var(--text); }
+.badge.user { background: #2a2a2d; color: var(--text); }
 .badge.used { background: #172a1d; color: var(--ok); }
 .status { margin-left: auto; font-size: 11px; padding: 1px 6px; border-radius: 4px; }
-.status.acik { background: #2e2810; color: var(--comment); }
-.status.yapildi { background: #172a1d; color: var(--ok); }
-.status.soru { background: #17233a; color: var(--ai); }
+.status.open { background: #2e2810; color: var(--comment); }
+.status.done { background: #172a1d; color: var(--ok); }
+.status.question { background: #17233a; color: var(--ai); }
 
 /* inspector */
 .insp-head { display: grid; gap: 8px; margin-bottom: 8px; }

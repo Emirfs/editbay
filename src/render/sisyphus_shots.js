@@ -3381,5 +3381,5 @@ export const SISYPHUS_SHOT_TYPES = {
   sisCrowd, sisRoad, sisHorizon,
 };
 
-/** The character rig and the rock outline, shared with the 04 animatic scenes (animatik_shots.js). */
+/** The character rig and the rock outline, shared with the 04 animatic scenes (animatic_shots.js). */
 export { blendPose, poseOf, rockPath, worker };

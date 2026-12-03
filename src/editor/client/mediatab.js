@@ -1,6 +1,6 @@
 // Medya tab: every file of the episode's media folder; preview one in the viewer at a chosen time and put it
 // into the selected clip part. New files: "Dosya ekle" or drop them on the page (main.js) -> upload().
-import { H, W } from '../../belgesel/look.js';
+import { H, W } from '../../render/look.js';
 import { editPart } from './actions.js';
 import { mediaUrl, thumbUrl, uploadMedia } from './api.js';
 import { selectedSeg, store } from './store.js';

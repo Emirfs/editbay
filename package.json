@@ -4,15 +4,15 @@
   "private": true,
   "scripts": {
     "editor": "bun src/editor/server.js",
-    "render": "bun src/belgesel/main.js",
-    "liste": "bun src/cli.js liste",
-    "yeni": "bun src/cli.js yeni",
-    "kur": "bun src/cli.js kur",
-    "analiz": "bun src/cli.js analiz",
-    "yorumlar": "bun src/cli.js yorumlar",
-    "kaydet": "bun src/cli.js kaydet",
-    "yanitla": "bun src/cli.js yanitla",
-    "duzelt": "bun src/editor/duzelt.js"
+    "render": "bun src/render/main.js",
+    "list": "bun src/cli.js list",
+    "new": "bun src/cli.js new",
+    "build": "bun src/cli.js build",
+    "analyze": "bun src/cli.js analyze",
+    "comments": "bun src/cli.js comments",
+    "save": "bun src/cli.js save",
+    "reply": "bun src/cli.js reply",
+    "fix": "bun src/editor/fix.js"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.0.11"

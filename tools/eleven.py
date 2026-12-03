@@ -7,7 +7,7 @@ from pathlib import Path
 
 import requests
 
-from kok import ROOT
+from workspace_root import ROOT
 
 API = "https://api.elevenlabs.io/v1"
 CACHE = ROOT / "cache" / "eleven"

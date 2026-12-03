@@ -1,26 +1,26 @@
-// Automatic fixes for the edit problems lint.js finds, applied to episode.json (with a backup in _gecmis/).
+// Automatic fixes for the edit problems lint.js finds, applied to episode.json (with a backup in _history/).
 // Usage (from the repository; add --root <workspace> for another workspace):
-//   bun src/editor/duzelt.js <episode-id>            dry run: what would change, per rule
-//   bun src/editor/duzelt.js <episode-id> --apply    write episode.json (then rebuild the audio: build_essay --offline)
-//   --only surekli,zoom,punch,kesme,diyalog          a subset of the rules
-// Needs build/<id>/analiz/ (araclar/analiz.py): kesmeler.json (source cuts), yuzler.json (faces), diyalog.json (whisper).
+//   bun src/editor/fix.js <episode-id>            dry run: what would change, per rule
+//   bun src/editor/fix.js <episode-id> --apply    write episode.json (then rebuild the audio: build_essay --offline)
+//   --only continuity,zoom,punch,cuts,dialogue          a subset of the rules
+// Needs build/<id>/analysis/ (tools/analyze.py): cuts.json (source cuts), faces.json (faces), dialogue.json (whisper).
 // Rules, in this order:
-//   surekli  a cut that only continues the same footage (same file, no jump) inside one shot is removed, so the picture
+//   continuity a cut that only continues the same footage (same file, no jump) inside one shot is removed, so the picture
 //            plays on instead of zooming into the same image again; across shots the camera continues (push <-> pull,
 //            same focus) instead of restarting.
 //   zoom     fast zooms (in / out / snap) become slow push / pull aimed at the largest face at mid-span.
 //   punch    punch cuts get 12 frames (0.4 s), scale 1.10, and scale about the largest face.
-//   kesme    a clip span that shows a < 0.8 s sliver of another camera angle (a hard cut inside the source compilation)
+//   cuts     a clip span that shows a < 0.8 s sliver of another camera angle (a hard cut inside the source compilation)
 //            is slid to the nearest source time where it fits inside clean shots, if that range is free.
-//   diyalog  show lines take whisper's in/out and TV-subtitle cues, a J-cut (pre 0.3 s / post 0.4 s, lead >= 0.45 s),
+//   dialogue show lines take whisper's in/out and TV-subtitle cues, a J-cut (pre 0.3 s / post 0.4 s, lead >= 0.45 s),
 //            and the show picture is synced to its own audio.
 import { join } from 'node:path';
-import { createComposition } from '../belgesel/compose.js';
+import { createComposition } from '../render/compose.js';
 import { cliArgs } from '../lib/workspace.js';
 import { facesAt } from './lint.js';
 import { projectPaths, readJson, writeEpisode } from './project.js';
 
-const RULES = ['surekli', 'zoom', 'punch', 'kesme', 'diyalog'];
+const RULES = ['continuity', 'zoom', 'punch', 'cuts', 'dialogue'];
 const MIN_PIECE = 0.8;
 const FAST = { in: 'push', snap: 'push', out: 'pull' };
 const OPPOSITE = { push: 'pull', pull: 'push' };
@@ -30,7 +30,7 @@ const OVERLAP = 0.05;
 
 const args = cliArgs();
 const id = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--only');
-if (!id) throw new Error('usage: bun src/editor/duzelt.js <episode-id> [--apply] [--only surekli,zoom,punch,kesme,diyalog]');
+if (!id) throw new Error('usage: bun src/editor/fix.js <episode-id> [--apply] [--only continuity,zoom,punch,cuts,dialogue]');
 const apply = args.includes('--apply');
 const onlyArg = args[args.indexOf('--only') + 1];
 const only = args.includes('--only') ? new Set(onlyArg.split(',')) : new Set(RULES);
@@ -39,8 +39,8 @@ for (const r of only) if (!RULES.includes(r)) throw new Error(`--only: unknown r
 const P = projectPaths(id);
 const ep = readJson(P.episode), tl = readJson(P.timeline);
 if (!ep || !tl) throw new Error(`missing ${P.episode} or ${P.timeline}`);
-const analysis = Object.fromEntries(['kesmeler', 'yuzler', 'diyalog'].map((k) => [k, readJson(join(P.analysis, `${k}.json`))]));
-for (const [k, v] of Object.entries(analysis)) if (!v) console.warn(`(no ${k}.json: rules that need it are skipped; run araclar/analiz.py)`);
+const analysis = Object.fromEntries(['cuts', 'faces', 'dialogue'].map((k) => [k, readJson(join(P.analysis, `${k}.json`))]));
+for (const [k, v] of Object.entries(analysis)) if (!v) console.warn(`(no ${k}.json: rules that need it are skipped; run tools/analyze.py)`);
 
 const next = structuredClone(ep);
 const shotById = new Map(next.shots.map((s) => [s.id, s]));
@@ -60,14 +60,14 @@ const inOf = (g) => g.p.props.in ?? 0;
 const outOf = (g) => inOf(g) + (g.end - g.start) * rate(g);
 /** Largest confident face (frame fractions) in the source at time t, or null. */
 function faceAt(src, t) {
-  const faces = facesAt(analysis.yuzler?.[src], t);
+  const faces = facesAt(analysis.faces?.[src], t);
   if (!faces?.length) return null;
   return faces.reduce((a, b) => (b.w * b.h * b.score > a.w * a.h * a.score ? b : a));
 }
 const continuing = (a, b) => a && b && isClip(a) && isClip(b) && a.p.props.src === b.p.props.src && Math.abs(inOf(b) - outOf(a)) < 0.1;
 
-// --- surekli (1/2): drop cuts that only continue the same footage inside a shot ----------------------------------
-if (only.has('surekli')) {
+// --- continuity (1/2): drop cuts that only continue the same footage inside a shot ----------------------------------
+if (only.has('continuity')) {
   const comp = createComposition(next, tl, { warn: () => {} });
   comp.segs.forEach((g, k) => {
     const prev = comp.segs[k - 1];
@@ -77,7 +77,7 @@ if (only.has('surekli')) {
     const es = shotById.get(g.s.id);
     es.shot.cuts = es.shot.cuts.filter((c) => c !== cut);
     if (!es.shot.cuts.length) delete es.shot.cuts;
-    log.surekli.push(`${g.s.id}: cut at ${cut.at}s (${cut.fx ?? 'no fx'}) merged into the previous part`);
+    log.continuity.push(`${g.s.id}: cut at ${cut.at}s (${cut.fx ?? 'no fx'}) merged into the previous part`);
   });
 }
 
@@ -111,8 +111,8 @@ if (only.has('punch')) {
   }
 }
 
-// --- surekli (2/2): across shots, keep the camera moving instead of restarting -----------------------------------
-if (only.has('surekli')) {
+// --- continuity (2/2): across shots, keep the camera moving instead of restarting -----------------------------------
+if (only.has('continuity')) {
   comp = createComposition(next, tl, { warn: () => {} });
   comp.segs.forEach((g, k) => {
     const prev = comp.segs[k - 1];
@@ -129,11 +129,11 @@ if (only.has('surekli')) {
       spec.from = { ...focus, z: r3(z) };
       spec.to = { ...focus, z: r3(z + 0.04) };
     } else return;
-    log.surekli.push(`${g.s.id}: continues ${prev.s.id}'s footage; camera ${spec.zoom ?? 'creep'} from the same focus`);
+    log.continuity.push(`${g.s.id}: continues ${prev.s.id}'s footage; camera ${spec.zoom ?? 'creep'} from the same focus`);
   });
 }
 
-// --- media uses (for kesme / diyalog moves): every source range on screen, as main.js checks them ------------------
+// --- media uses (for cuts / dialogue moves): every source range on screen, as main.js checks them ------------------
 function usesOf(c) {
   const uses = [];
   c.segs.forEach((g, k) => {
@@ -149,15 +149,15 @@ function usesOf(c) {
 }
 const clash = (uses, self, src, a, b) => uses.find((u) => u.src === src && u.g !== self && !u.free && a < u.b - OVERLAP && b > u.a + OVERLAP);
 
-// --- kesme: slide spans off slivers of other camera angles ---------------------------------------------------------
-if (only.has('kesme') && analysis.kesmeler) {
+// --- cuts: slide spans off slivers of other camera angles ---------------------------------------------------------
+if (only.has('cuts') && analysis.cuts) {
   comp = createComposition(next, tl, { warn: () => {} });
   const uses = usesOf(comp);
   comp.segs.forEach((g, k) => {
     if (!isClip(g)) return;
-    const src = g.p.props.src, info = analysis.kesmeler[src];
+    const src = g.p.props.src, info = analysis.cuts[src];
     if (!info) return;
-    const synced = g.s.dialogue?.src === src; // lip sync wins over a clean edit: leave it to the diyalog rule / owner
+    const synced = g.s.dialogue?.src === src; // lip sync wins over a clean edit: leave it to the dialogue rule / owner
     if (synced || continuing(comp.segs[k - 1], g) || continuing(g, comp.segs[k + 1])) return;
     const span = outOf(g) - inOf(g);
     const minPiece = (a) => {
@@ -170,26 +170,26 @@ if (only.has('kesme') && analysis.kesmeler) {
     const cands = [...near.map((c) => c + 0.02), ...near.map((c) => c - span - 0.02)]
       .filter((a) => a >= 0 && a + span <= info.duration - 0.05 && minPiece(a) >= MIN_PIECE && !clash(uses, g, src, a, a + span))
       .sort((p, q) => Math.abs(p - inOf(g)) - Math.abs(q - inOf(g)));
-    if (!cands.length) { log.kesme.push(`${g.s.id}@${g.p.at}s: sliver at ${r2(inOf(g))}s in ${src}, no free clean range nearby (left for the owner)`); return; }
+    if (!cands.length) { log.cuts.push(`${g.s.id}@${g.p.at}s: sliver at ${r2(inOf(g))}s in ${src}, no free clean range nearby (left for the owner)`); return; }
     const { spec } = specOf(g);
     const was = spec.in ?? 0;
     spec.in = r3(cands[0]);
     const u = uses.find((x) => x.g === g);
     if (u) { u.a = spec.in; u.b = spec.in + span; }
-    log.kesme.push(`${g.s.id}@${g.p.at}s: in ${r2(was)} -> ${r2(spec.in)} (${src})`);
+    log.cuts.push(`${g.s.id}@${g.p.at}s: in ${r2(was)} -> ${r2(spec.in)} (${src})`);
   });
 }
 
-// --- diyalog: whisper edit points, cues, J-cut, lip sync ------------------------------------------------------------
-if (only.has('diyalog') && analysis.diyalog) {
+// --- dialogue: whisper edit points, cues, J-cut, lip sync ------------------------------------------------------------
+if (only.has('dialogue') && analysis.dialogue) {
   comp = createComposition(next, tl, { warn: () => {} });
   const uses = usesOf(comp);
   for (const s of comp.shots) {
     const es = shotById.get(s.id), dl = es.dialogue;
     if (!dl) continue;
-    const a = analysis.diyalog[s.id];
-    if (!a) { log.diyalog.push(`${s.id}: not in diyalog.json`); continue; }
-    if (a.match < DLG.match) { log.diyalog.push(`${s.id}: whisper heard "${a.heard}" (match ${r2(a.match)}): left for the owner`); continue; }
+    const a = analysis.dialogue[s.id];
+    if (!a) { log.dialogue.push(`${s.id}: not in dialogue.json`); continue; }
+    if (a.match < DLG.match) { log.dialogue.push(`${s.id}: whisper heard "${a.heard}" (match ${r2(a.match)}): left for the owner`); continue; }
     const old = { in: dl.in, pre: dl.pre ?? 0, lead: es.lead ?? 0 };
     // whisper's word times move with its window; a big jump is more likely a misheard edge than a better cut
     const jumps = [];
@@ -198,7 +198,7 @@ if (only.has('diyalog') && analysis.diyalog) {
     if (a.cues?.length) dl.cues = a.cues.map((c) => ({ start: r3(c.start), end: r3(c.end), text: c.text }));
     dl.pre ??= DLG.pre;
     dl.post ??= DLG.post;
-    // the fades of the J-cut stay inside the quiet gaps: no syllable of the previous / next speaker (analiz limits)
+    // the fades of the J-cut stay inside the quiet gaps: no syllable of the previous / next speaker (analysis limits)
     const lim = a.limits ?? {};
     if (lim.end != null) {
       dl.out = r3(Math.min(dl.out, lim.end - 0.03));
@@ -211,7 +211,7 @@ if (only.has('diyalog') && analysis.diyalog) {
     let lead = Math.max(old.lead, DLG.lead);
     // the J-cut picture must not reach back into a sliver of the show's previous camera angle, nor into a range of
     // the file another shot shows (the render refuses a source range on screen twice)
-    const srcCuts = analysis.kesmeler?.[dl.src]?.cuts ?? [];
+    const srcCuts = analysis.cuts?.[dl.src]?.cuts ?? [];
     const others = uses.filter((u) => u.src === dl.src && !u.free && (u.g?.s.id ?? u.s.id) !== s.id);
     const baseSynced = es.shot.type === 'clip' && es.shot.src === dl.src && !(es.shot.cuts?.[0]?.at <= 1e-6);
     const trims = [];
@@ -269,7 +269,7 @@ if (only.has('diyalog') && analysis.diyalog) {
         trims.push(`tail: post ${dl.post}${need > 0 ? `, hold ${es.hold}` : ''} (show cut / other use at ${r2(Math.min(...tail))})`);
       }
     }
-    log.diyalog.push(`${s.id}: in ${r2(old.in)} -> ${r2(dl.in)}, out -> ${r2(dl.out)}, ${dl.cues?.length ?? 0} cues, pre ${dl.pre}, lead ${es.lead}` +
+    log.dialogue.push(`${s.id}: in ${r2(old.in)} -> ${r2(dl.in)}, out -> ${r2(dl.out)}, ${dl.cues?.length ?? 0} cues, pre ${dl.pre}, lead ${es.lead}` +
       (shift ? `, cuts shifted ${r2(shift)}s` : '') + (syncs.length ? `; sync ${syncs.join(', ')}` : '') +
       (trims.length ? `; ${trims.join('; ')}` : '') + (jumps.length ? `; ${jumps.join('; ')}` : ''));
   }
@@ -294,5 +294,5 @@ for (const r of RULES) {
 if (clashes.length) console.log(`\nsource ranges used twice (${clashes.length / 2}; the render refuses these, fix by hand):\n  ${[...new Set(clashes)].join('\n  ')}`);
 if (apply) {
   const name = writeEpisode(P, next);
-  console.log(`\nwritten ${P.episode} (backup ${name}); now rebuild the audio: python -X utf8 araclar/build_essay.py ${P.episode} --offline`);
+  console.log(`\nwritten ${P.episode} (backup ${name}); now rebuild the audio: python -X utf8 tools/build_essay.py ${P.episode} --offline`);
 } else console.log('\n(dry run; --apply writes episode.json)');

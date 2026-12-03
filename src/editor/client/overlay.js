@@ -1,7 +1,7 @@
-// DOM layer over the viewer canvas: error bar, ÖNCE label, fps readout (F), faces from analysis/yuzler.json for
+// DOM layer over the viewer canvas: error bar, ÖNCE label, fps readout (F), faces from analysis/faces.json for
 // the selected clip part (click = focus there), the punch focus point of a punch cut and the "Odak seç" pick mode.
-import { CLIP_ZOOMS } from '../../belgesel/essay_shots.js';
-import { H, W } from '../../belgesel/look.js';
+import { CLIP_ZOOMS } from '../../render/essay_shots.js';
+import { H, W } from '../../render/look.js';
 import { clamp, ease, lerp, seg } from '../../lib/util.js';
 import { editPart, PUNCH_FX } from './actions.js';
 import { selectedSeg, store } from './store.js';
@@ -112,7 +112,7 @@ export class Overlay {
     if (!this.debug.hidden) {
       const s = this.player.stats;
       const rate = this.player.playing ? `${s.fps.toFixed(1)} fps` : 'duraklatıldı';
-      this.debug.textContent = `${rate} · çizim ${s.renderMs.toFixed(1)} ms · kayma ${(s.drift * 1000).toFixed(0)} ms (en çok ${(s.maxDrift * 1000).toFixed(0)}) · ${this.player.quality === 'tam' ? 'Tam' : 'Yarım'}${this.player.feeder.waiting ? ' · kare bekleniyor' : ''}`;
+      this.debug.textContent = `${rate} · çizim ${s.renderMs.toFixed(1)} ms · kayma ${(s.drift * 1000).toFixed(0)} ms (en çok ${(s.maxDrift * 1000).toFixed(0)}) · ${this.player.quality === 'full' ? 'Tam' : 'Yarım'}${this.player.feeder.waiting ? ' · kare bekleniyor' : ''}`;
     }
     this.#faces(T);
     this.#punchPoint();
@@ -120,7 +120,7 @@ export class Overlay {
 
   #faces(T) {
     const g = this.showFaces && !this.player.preview ? selectedSeg() : null;
-    const yz = store.project?.analysis?.yuzler;
+    const yz = store.project?.analysis?.faces;
     const p = g?.p.props;
     const info = g && g.p.type === 'clip' && yz?.[p.src];
     if (!info?.samples?.length) {

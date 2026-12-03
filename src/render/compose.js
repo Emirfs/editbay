@@ -30,7 +30,7 @@
 //   narration envelope set by setVoicePeaks at T0 + t; other types ignore it).
 import { createCanvas } from '@napi-rs/canvas';
 import { ease, lerp, seg } from '../lib/util.js';
-import { ANIMATIK_SHOT_TYPES } from './animatik_shots.js';
+import { ANIMATIC_SHOT_TYPES } from './animatic_shots.js';
 import {
   CLIP_ZOOMS, dialogueCues, dialogueSubtitle, ESSAY_SHOT_TYPES, kineticOverlay, kineticPlan, kineticShake,
   MODERN_SHOT_TYPES, textOverlay,
@@ -52,7 +52,7 @@ export const CUT_FX = ['punchIn', 'punchOut', 'whip', 'flash'];
 const PUNCH = 1.15, PUNCH_F = 6, PUNCH_BLUR = 6; // scale, frames, zoom-blur copies
 const WHIP_IN_F = 7, WHIP_OUT_F = 4, WHIP_BLUR = 40, WHIP_SHIFT = 0.05; // frames, max smear factor, shift (x W)
 const FLASH = [0.92, 0.55, 0.18]; // white over the first frames of a flash cut
-export const GRADES = ['bw', 'color', 'modern', 'sinema'];
+export const GRADES = ['bw', 'color', 'modern', 'cinema'];
 
 const wordKey = (s) => s.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[^a-z0-9']/g, '');
 const isWordRef = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && typeof v.word === 'string' &&
@@ -104,7 +104,7 @@ export function createComposition(ep, tl, { warn = console.warn } = {}) {
   const look = LOOKS[ep.look ?? 'default'];
   if (!look) throw new Error(`Unknown look "${ep.look}" (known: ${Object.keys(LOOKS).join(', ')})`);
   // the modern look restyles title / quote / comments / bars; every other episode keeps the default versions
-  const SHOT_TYPES = { ...DOC_SHOT_TYPES, ...ESSAY_SHOT_TYPES, ...SCENE_SHOT_TYPES, ...SISYPHUS_SHOT_TYPES, ...ANIMATIK_SHOT_TYPES, ...DESK_SHOT_TYPES, ...MYTH_SHOT_TYPES, ...STICK_SHOT_TYPES, ...(ep.look === 'modern' ? MODERN_SHOT_TYPES : {}) };
+  const SHOT_TYPES = { ...DOC_SHOT_TYPES, ...ESSAY_SHOT_TYPES, ...SCENE_SHOT_TYPES, ...SISYPHUS_SHOT_TYPES, ...ANIMATIC_SHOT_TYPES, ...DESK_SHOT_TYPES, ...MYTH_SHOT_TYPES, ...STICK_SHOT_TYPES, ...(ep.look === 'modern' ? MODERN_SHOT_TYPES : {}) };
   if ((tl.width ?? W) !== W || (tl.height ?? H) !== H) throw new Error(`belgesel renderer is ${W}x${H}, timeline says ${tl.width}x${tl.height}`);
   const stickStyle = ep.stick ?? {};
   setStickStyle(stickStyle); // validate at composition creation (and keep default Caveat for episode 08)

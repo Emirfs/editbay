@@ -1,4 +1,4 @@
-# Ses + zaman çizelgesi derlemesi (araclar/build_essay.py): zorunlu
+# Ses + zaman çizelgesi derlemesi (tools/build_essay.py): zorunlu
 numpy
 scipy
 soundfile
@@ -8,6 +8,6 @@ requests
 # kokoro
 # loguru
 
-# Analiz (araclar/analiz.py): isteğe bağlı
+# Analiz (tools/analyze.py): isteğe bağlı
 # opencv-python      # yüz tespiti
 # faster-whisper     # dizi/kaynak diyaloğu hizalama

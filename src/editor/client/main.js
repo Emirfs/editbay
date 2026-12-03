@@ -11,7 +11,7 @@ import { Player } from './player.js';
 import {
   adopt, keepMine, recompose, redo, save, select, setBuild, setProject, setRange, store, undo,
 } from './store.js';
-import { setVoicePeaks } from '../../belgesel/stick.js';
+import { setVoicePeaks } from '../../render/stick.js';
 import { Timeline } from './timeline.js';
 import { h, isTyping, timecode, toast } from './ui.js';
 
@@ -29,7 +29,7 @@ function waitForBuild(p) {
   };
   document.body.append(h('div.modal', h('div.modal-box.wide',
     h('div.modal-head', h('strong', `${p.id}: ses ve zaman çizelgesi kuruluyor`), state, retry),
-    h('p.dim.small', 'Yeni projede önce araclar/build_essay.py çalışır (anlatım, müzik, zamanlama). Bitince editör açılır.'),
+    h('p.dim.small', 'Yeni projede önce tools/build_essay.py çalışır (anlatım, müzik, zamanlama). Bitince editör açılır.'),
     log)));
   show(p.build ?? {});
   if (p.build?.state !== 'running') api.build();
@@ -54,15 +54,15 @@ async function start() {
 
   const overlay = new Overlay($('#viewer .layer'), player);
   const timeline = new Timeline($('#timeline .tl-canvas'), player);
-  comments = new Comments($('#tab-yorumlar'), { player, overlay, timeline });
-  const inspector = new Inspector($('#tab-parca'), { player, overlay });
-  const mediaTab = new MediaTab($('#tab-medya'), { player });
+  comments = new Comments($('#tab-comments'), { player, overlay, timeline });
+  const inspector = new Inspector($('#tab-shot'), { player, overlay });
+  const mediaTab = new MediaTab($('#tab-media'), { player });
   // files dropped anywhere on the page go into the media folder
   window.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
   window.addEventListener('drop', (e) => {
     if (!e.dataTransfer?.files.length) return;
     e.preventDefault();
-    showTab('medya');
+    showTab('media');
     mediaTab.upload([...e.dataTransfer.files]);
   });
 
@@ -82,12 +82,12 @@ async function start() {
   const showTab = (name) => {
     for (const b of tabs) b.classList.toggle('on', b.dataset.tab === name);
     for (const p of document.querySelectorAll('.tab')) p.hidden = p.id !== `tab-${name}`;
-    overlay.showFaces = name === 'parca';
-    if (name === 'medya') mediaTab.render();
-    localStorage.setItem('kurgu.sekme', name);
+    overlay.showFaces = name === 'shot';
+    if (name === 'media') mediaTab.render();
+    localStorage.setItem('kurgu.tab', name);
   };
   for (const b of tabs) b.addEventListener('click', () => showTab(b.dataset.tab));
-  showTab(localStorage.getItem('kurgu.sekme') ?? 'yorumlar');
+  showTab(localStorage.getItem('kurgu.tab') ?? 'comments');
 
   // ---------------------------------------------------------------------------------------------------------------
   // top bar
@@ -297,7 +297,7 @@ async function start() {
     j: () => { lRate = 0; jRate = Math.min(3, jRate + 1); player.playReverse([1, 2, 4][jRate - 1]); },
     i: () => setRange({ in: snapT() }),
     o: () => setRange({ out: snapT() }),
-    c: () => { showTab('yorumlar'); player.pause(); comments.openNew(); },
+    c: () => { showTab('comments'); player.pause(); comments.openNew(); },
     s: () => splitAt(player.time),
     delete: () => deleteSelected(),
     backspace: () => deleteSelected(),

@@ -1,4 +1,4 @@
-"""Çalışma alanı kökü: videolar/<klasör>/episode.json, build/<id>/, cache/, muzik/, out/.
+"""Çalışma alanı kökü: videos/<klasör>/episode.json, build/<id>/, cache/, music/, out/.
 
 KURGU_ROOT ortam değişkeni (editör ve `--root` bunu ayarlar), yoksa bu deponun kökü.
 """

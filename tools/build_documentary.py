@@ -4,11 +4,11 @@ Every shot's narration is synthesised as its own clip, so shot boundaries come s
   start -> lead (silence) -> narration -> hold (silence) -> next shot.
 Music and effects are procedural (no recordings, no AI music): a low drone whose colour follows each shot's `music`
 cue (drone | tense | pulse | tick | silence), a heartbeat pulse, a clock tick, low booms on cards and typewriter
-clicks timed to the typing animation of dateCard/list shots (constants mirror render/src/belgesel/shots.js).
+clicks timed to the typing animation of dateCard/list shots (constants mirror src/render/shots.js).
 
 Voice engine: "windows" = free OneCore voice via tools/windows_tts.ps1 (draft quality).
 
-Usage: python tools/build_belgesel.py episodes/<id>/episode.json
+Usage: python tools/build_documentary.py episodes/<id>/episode.json
 Outputs: build/<id>/audio.wav, build/<id>/timeline.json, out/<id>.srt
 """
 import hashlib
@@ -25,10 +25,10 @@ from scipy.signal import butter, sosfilt
 sys.path.insert(0, str(Path(__file__).parent))
 from build_audio import SR, db, decode, limit, loudness, lufs  # noqa: E402
 
-from kok import ROOT  # noqa: E402
+from workspace_root import ROOT  # noqa: E402
 CACHE = ROOT / "cache" / "wintts"
 
-# Typing animation constants of the coded shots (render/src/belgesel/shots.js).
+# Typing animation constants of the coded shots (src/render/shots.js).
 DATE_T1, DATE_CPS, DATE_GAP, PLACE_CPS = 0.35, 12, 0.5, 22
 LIST_T0, LIST_CPS, LIST_GAP, LIST_TITLE_SPEED, LIST_TITLE_GAP = 0.4, 20, 0.35, 1.4, 0.5
 

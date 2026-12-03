@@ -1,13 +1,13 @@
-// Yorumlar tab: time-stamped notes for the assistant (E/yorumlar.json via /api/comments), filters, replies,
+// Yorumlar tab: time-stamped notes for the assistant (E/comments.json via /api/comments), filters, replies,
 // status, the new-comment dialog and the A/B "Önceki hali" view of a comment's `before` episode.
-import { createComposition } from '../../belgesel/compose.js';
+import { createComposition } from '../../render/compose.js';
 import { api } from './api.js';
 import { select, setRange, store } from './store.js';
 import { h, mmssd, toast } from './ui.js';
 
-const STATUS = { acik: 'Açık', yapildi: 'Yapıldı', soru: 'Soru' };
-const AUTHOR = { kanal: 'Sen', ai: 'AI', claude: 'AI' };
-const badge = (author) => h(`span.badge.${author === 'kanal' ? 'kanal' : 'ai'}`, AUTHOR[author] ?? author);
+const STATUS = { open: 'Açık', done: 'Yapıldı', question: 'Soru' };
+const AUTHOR = { user: 'You', ai: 'AI', claude: 'AI' };
+const badge = (author) => h(`span.badge.${author === 'user' ? 'user' : 'ai'}`, AUTHOR[author] ?? author);
 
 export class Comments {
   constructor(root, { player, overlay, timeline }) {
@@ -15,7 +15,7 @@ export class Comments {
     this.player = player;
     this.overlay = overlay;
     this.timeline = timeline;
-    this.filter = localStorage.getItem('kurgu.yorumFiltre') ?? 'acik';
+    this.filter = localStorage.getItem('kurgu.commentFilter') ?? 'open';
     this.selected = null;
     this.ab = null; // { id, comp } while the ÖNCE view is on
     this.list = h('div.c-list');
@@ -40,17 +40,17 @@ export class Comments {
   }
 
   render(scroll = false) {
-    const counts = { acik: 0, yapildi: 0, hepsi: store.comments.length };
-    for (const c of store.comments) if (c.status === 'yapildi') counts.yapildi++; else counts.acik++;
-    this.filters.replaceChildren(...[['acik', 'Açık'], ['yapildi', 'Yapıldı'], ['hepsi', 'Hepsi']].map(([k, label]) => h('button', {
+    const counts = { open: 0, done: 0, all: store.comments.length };
+    for (const c of store.comments) if (c.status === 'done') counts.done++; else counts.open++;
+    this.filters.replaceChildren(...[['open', 'Açık'], ['done', 'Yapıldı'], ['all', 'Hepsi']].map(([k, label]) => h('button', {
       class: this.filter === k ? 'on' : '',
-      on: { click: () => { this.filter = k; localStorage.setItem('kurgu.yorumFiltre', k); this.render(); } },
+      on: { click: () => { this.filter = k; localStorage.setItem('kurgu.commentFilter', k); this.render(); } },
     }, `${label} ${counts[k]}`)));
     const rows = store.comments
-      .filter((c) => this.filter === 'hepsi' || (this.filter === 'yapildi' ? c.status === 'yapildi' : c.status !== 'yapildi'))
+      .filter((c) => this.filter === 'all' || (this.filter === 'done' ? c.status === 'done' : c.status !== 'done'))
       .sort((a, b) => a.t0 - b.t0 || String(a.created).localeCompare(String(b.created)));
     if (!rows.length) {
-      this.list.replaceChildren(h('p.empty', this.filter === 'acik' ? 'Açık yorum yok. C ile oynatma başına yorum ekleyin.' : 'Yorum yok.'));
+      this.list.replaceChildren(h('p.empty', this.filter === 'open' ? 'Açık yorum yok. C ile oynatma başına yorum ekleyin.' : 'Yorum yok.'));
       return;
     }
     this.list.replaceChildren(...rows.map((c) => this.#row(c)));
@@ -62,12 +62,12 @@ export class Comments {
     const reply = h('input.reply-in', { type: 'text', placeholder: 'Yanıt yaz, Enter' });
     reply.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Enter' && reply.value.trim()) this.#patch(c, { reply: { author: 'kanal', text: reply.value.trim() } });
+      if (e.key === 'Enter' && reply.value.trim()) this.#patch(c, { reply: { author: 'user', text: reply.value.trim() } });
     });
     reply.addEventListener('click', (e) => e.stopPropagation());
     const btn = (label, fn, cls = '') => h(`button.btn.mini${cls}`, { on: { click: (e) => { e.stopPropagation(); fn(); } } }, label);
     const abOn = this.ab?.id === c.id;
-    return h(`div.c-row${this.selected === c.id ? '.sel' : ''}${c.status === 'yapildi' ? '.done' : ''}`, {
+    return h(`div.c-row${this.selected === c.id ? '.sel' : ''}${c.status === 'done' ? '.done' : ''}`, {
       on: { click: () => this.#go(c) },
     },
     h('div.c-head',
@@ -127,13 +127,13 @@ export class Comments {
     const submit = async () => {
       const text = ta.value.trim();
       if (!text) return ta.focus();
-      const r = await api.addComment({ t0: Number(t0.toFixed(3)), t1: t1 == null ? null : Number(t1.toFixed(3)), shot, text, author: 'kanal' });
+      const r = await api.addComment({ t0: Number(t0.toFixed(3)), t1: t1 == null ? null : Number(t1.toFixed(3)), shot, text, author: 'user' });
       if (!r.ok) return toast(`Yorum eklenemedi: ${r.data?.error ?? r.status}`, { kind: 'bad' });
       close();
       store.comments = [...store.comments.filter((x) => x.id !== r.data.id), r.data];
       this.selected = r.data.id;
       store.emit('comments');
-      if (this.filter === 'yapildi') this.filter = 'acik';
+      if (this.filter === 'done') this.filter = 'open';
       this.render(true);
     };
     ta.addEventListener('keydown', (e) => {

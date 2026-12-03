@@ -1,5 +1,5 @@
-// Where the code lives (APP: this repository, with assets/ and araclar/) and where the projects live (ROOT: the
-// workspace with videolar/<folder>/episode.json, build/<id>/, cache/, muzik/, out/).
+// Where the code lives (APP: this repository, with assets/ and tools/) and where the projects live (ROOT: the
+// workspace with videos/<folder>/episode.json, build/<id>/, cache/, music/, out/).
 // ROOT = `--root <dir>` on the command line, else the KURGU_ROOT environment variable, else this repository.
 // `--root` is copied into KURGU_ROOT so child processes (the Python build) see the same workspace.
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
@@ -20,9 +20,9 @@ export function cliArgs() {
   return a;
 }
 
-const EPISODES = () => join(ROOT, 'videolar');
+const EPISODES = () => join(ROOT, 'videos');
 
-/** [{ id, title, dir }] of every videolar/<folder>/episode.json (folders in name order); unreadable files are skipped. */
+/** [{ id, title, dir }] of every videos/<folder>/episode.json (folders in name order); unreadable files are skipped. */
 export function listEpisodes() {
   const root = EPISODES();
   if (!existsSync(root)) return [];
@@ -38,7 +38,7 @@ export function listEpisodes() {
   return out;
 }
 
-/** videolar/<folder> whose episode.json has this "id". */
+/** videos/<folder> whose episode.json has this "id". */
 export function findEpisodeDir(id) {
   const root = EPISODES();
   mkdirSync(root, { recursive: true });

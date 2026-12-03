@@ -1,10 +1,10 @@
-// Renders a video essay from videolar/<folder>/episode.json (what is on screen),
+// Renders a video essay from videos/<folder>/episode.json (what is on screen),
 // build/<id>/timeline.json (when) and build/<id>/audio.wav (the mix). Media lives in the episode's media_dir.
 // Usage (from the repository; `bun run render ...` is the same):
-//   bun src/belgesel/main.js <id> [--out file.mp4]        -> <workspace>/out/<id>.mp4
-//   bun src/belgesel/main.js <id> --stills 12.5,40        -> build/<id>/stills/still-<t>.png
-//   bun src/belgesel/main.js <id> --shots s05,s06 [--out file.mp4]   (only those shots, audio sliced to match)
-//   <id> is the episode.json "id"; its folder under videolar/ is found automatically.
+//   bun src/render/main.js <id> [--out file.mp4]        -> <workspace>/out/<id>.mp4
+//   bun src/render/main.js <id> --stills 12.5,40        -> build/<id>/stills/still-<t>.png
+//   bun src/render/main.js <id> --shots s05,s06 [--out file.mp4]   (only those shots, audio sliced to match)
+//   <id> is the episode.json "id"; its folder under videos/ is found automatically.
 //   optional: --root <workspace> (src/lib/workspace.js); --episode-dir <dir> --build-dir <dir> override the episode
 //   folder and build/<id>
 //   episode.json "media_dir" (relative to the episode dir, default "media") is where photos and clips are loaded from
@@ -35,7 +35,7 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 const id = args._[0];
-if (!id) throw new Error('usage: bun src/belgesel/main.js <episode-id> [--stills t1,t2 | --shots s1,s2] [--out file] [--root dir]');
+if (!id) throw new Error('usage: bun src/render/main.js <episode-id> [--stills t1,t2 | --shots s1,s2] [--out file] [--root dir]');
 const epDir = resolve(args['episode-dir'] ?? findEpisodeDir(id));
 const buildDir = resolve(args['build-dir'] ?? join(ROOT, 'build', id));
 

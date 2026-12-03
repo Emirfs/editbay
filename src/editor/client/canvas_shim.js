@@ -1,4 +1,4 @@
-// Browser stand-in for @napi-rs/canvas, so the render modules (src/belgesel) bundle unchanged for the editor.
+// Browser stand-in for @napi-rs/canvas, so the render modules (src/render) bundle unchanged for the editor.
 // createCanvas -> OffscreenCanvas; GlobalFonts.registerFromPath -> FontFace from /fonts/<file>; Path2D -> the global.
 
 export const createCanvas = (w, h) => {

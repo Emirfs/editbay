@@ -1,4 +1,4 @@
-// GET /app.js: client/main.js bundled for the browser with Bun.build. The render core (belgesel/*.js) imports
+// GET /app.js: client/main.js bundled for the browser with Bun.build. The render core (render/*.js) imports
 // @napi-rs/canvas and node:path; those resolve to small browser shims in client/. Cached until src/ changes.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,7 +31,7 @@ console.error(msg);
     try {
       const r = await Bun.build({
         entrypoints: [entry], target: 'browser', format: 'esm', sourcemap: 'inline',
-        define: { 'import.meta.dir': '"/src/belgesel"' }, plugins: [plugin],
+        define: { 'import.meta.dir': '"/src/render"' }, plugins: [plugin],
       });
       if (!r.success) return errorScript(r.logs.map(String).join('\n'));
       return await r.outputs[0].text();

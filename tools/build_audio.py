@@ -25,7 +25,7 @@ import compose_music  # noqa: E402
 import eleven  # noqa: E402
 
 SR = 48000
-from kok import ROOT  # noqa: E402
+from workspace_root import ROOT  # noqa: E402
 WORD_RE = re.compile(r"\w+(?:['’]\w+)*")
 
 

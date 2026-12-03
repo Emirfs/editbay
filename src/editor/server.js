@@ -2,13 +2,13 @@
 // the AI assistant, hand edits of episode.json, media upload).
 // Usage: bun src/editor/server.js <episode-id> [--port 5170] [--root <workspace>]   -> http://127.0.0.1:5170
 // Without an id it lists the projects of the workspace (src/lib/workspace.js).
-// Modules: project.js (paths, versions, episode writes + _gecmis), json_text.js (episode.json serialisation keeping
+// Modules: project.js (paths, versions, episode writes + _history), json_text.js (episode.json serialisation keeping
 // number spellings), files.js (Range file responses), media.js (media list, thumbnails), proxy.js (540p proxies),
-// audio.js (preview.m4a), build.js (offline build), comments.js (yorumlar.json), events.js (SSE + file watching),
+// audio.js (preview.m4a), build.js (offline build), comments.js (comments.json), events.js (SSE + file watching),
 // bundle.js (client bundle), lint_host.js (optional lint.js).
 import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { createComposition } from '../belgesel/compose.js';
+import { createComposition } from '../render/compose.js';
 import { createPreview } from './audio.js';
 import { createBuilder } from './build.js';
 import { createBundler } from './bundle.js';
@@ -33,7 +33,7 @@ if (!id || !Number.isInteger(port)) {
   console.error('kullanım: bun run editor <proje-id> [--port 5170] [--root <çalışma-alanı>]');
   const eps = listEpisodes();
   console.error(eps.length ? `\n${ROOT} içindeki projeler:\n${eps.map((e) => `  ${e.id}${e.title ? `  (${e.title})` : ''}`).join('\n')}`
-    : `\n${ROOT}/videolar/ içinde proje yok; yeni proje: bun run yeni <proje-id>`);
+    : `\n${ROOT}/videos/ içinde proje yok; yeni proje: bun run yeni <proje-id>`);
   process.exit(1);
 }
 
@@ -48,7 +48,7 @@ const watcher = createWatcher();
 const ver = () => versions(P);
 
 // current files (reloaded on change)
-const ANALYSIS = ['kesmeler', 'yuzler', 'diyalog'];
+const ANALYSIS = ['cuts', 'faces', 'dialogue'];
 const cur = { ep: null, tl: null, analysis: null, lint: [] };
 const loadEp = () => { cur.ep = readJson(P.episode); };
 const loadTl = () => { cur.tl = readJson(P.timeline); };

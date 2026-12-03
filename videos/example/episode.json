@@ -1,10 +1,10 @@
 {
-  "id": "ornek",
+  "id": "example",
   "title": "Kurgu Masası: örnek proje",
   "fps": 30,
   "width": 1920,
   "height": 1080,
-  "media_dir": "medya",
+  "media_dir": "media",
   "look": "modern",
   "transitions": "cut",
   "voice": {
@@ -25,11 +25,11 @@
       "id": "s02",
       "shot": {
         "type": "clip",
-        "src": "akis.mp4",
+        "src": "flow.mp4",
         "in": 0.5,
         "zoom": "push",
         "cuts": [
-          { "at": 2.2, "shot": { "type": "clip", "src": "hayat.mp4", "in": 1.0 }, "fx": "whip" }
+          { "at": 2.2, "shot": { "type": "clip", "src": "life.mp4", "in": 1.0 }, "fx": "whip" }
         ]
       },
       "min": 4.5,
@@ -40,7 +40,7 @@
       "id": "s03",
       "shot": {
         "type": "photo",
-        "src": "renkler.jpg",
+        "src": "colors.jpg",
         "from": { "x": 0.5, "y": 0.5, "z": 1 },
         "to": { "x": 0.52, "y": 0.48, "z": 1.12 }
       },
@@ -69,7 +69,7 @@
     },
     {
       "id": "s06",
-      "shot": { "type": "clip", "src": "sarmal.mp4", "in": 2.0, "zoom": "pull" },
+      "shot": { "type": "clip", "src": "spiral.mp4", "in": 2.0, "zoom": "pull" },
       "min": 4.0,
       "lead": 0.1,
       "hold": 0.1

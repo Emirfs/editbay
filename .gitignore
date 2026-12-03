@@ -3,15 +3,16 @@ __pycache__/
 *.pyc
 .env
 .env.*
+.venv/
 
 # workspace data (projects, builds, caches, outputs); only the example project is tracked
-videolar/*
-!videolar/ornek/
-videolar/ornek/_gecmis/
-videolar/ornek/yorumlar.json
+videos/*
+!videos/example/
+videos/example/_history/
+videos/example/comments.json
 build/
 cache/
 out/
-muzik/
+music/
 *.part
 *.tmp-*

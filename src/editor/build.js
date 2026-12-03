@@ -1,4 +1,4 @@
-// Offline audio/timeline build: `python -X utf8 <app>/araclar/build_essay.py <episode.json> --offline` (cwd = workspace,
+// Offline audio/timeline build: `python -X utf8 <app>/tools/build_essay.py <episode.json> --offline` (cwd = workspace,
 // KURGU_ROOT = workspace). The interpreter is KURGU_PYTHON (e.g. a venv's python), else `python`.
 // --offline never spends ElevenLabs credits; if the script does not know the flag the build fails instead of running.
 // Coalesced: one build runs, at most one more is queued.
@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 import { APP } from '../lib/workspace.js';
 import { children } from './ffmpeg.js';
 
-const SCRIPT = join(APP, 'araclar', 'build_essay.py');
+const SCRIPT = join(APP, 'tools', 'build_essay.py');
 const PYTHON = process.env.KURGU_PYTHON || 'python';
 const LOG_MAX = 4096;
 

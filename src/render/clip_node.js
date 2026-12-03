@@ -8,22 +8,22 @@ import { clipFrames } from './clip_frames.js';
 import { H, W } from './look.js';
 
 const FRAME_BYTES = W * H * 4;
-const SINEMA_LUT = join(import.meta.dir, '../../assets/luts/sinema.cube');
+const CINEMA_LUT = join(import.meta.dir, '../../assets/luts/cinema.cube');
 /** A path as an ffmpeg filter option value (drive colon escaped, quoted for spaces). */
 const ffPath = (p) => `'${p.replace(/\\/g, '/').replace(/:/g, '\\:')}'`;
 
 /**
- * "sinema" film-print grade (render/stil_lab/hibrit/sinema.py), one filtergraph inside -vf, 16-bit throughout:
+ * "cinema" film-print grade (render/stil_lab/hibrit/sinema.py), one filtergraph inside -vf, 16-bit throughout:
  *   1. sRGB -> linear light x 2^expo, stored halved (headroom for gains up to 1.6 plus glow)
  *   2. halation + bloom at half resolution: highlight mask from luma, clip((Y - 0.55) / 0.6) x picture, blurred at
  *      sigma 9 / 28 px (0.6 / 0.4, tinted 0.55 / 0.16 / 0.05: warm red fringe) and 60 px (x 0.12, neutral bloom),
  *      scaled back up and added in linear light
- *   3. sRGB-encode and the baked LUT (assets/luts/sinema.cube: filmic curve, print black/white points, saturation
- *      compression, split tone, warmth; its generator sinema_lut.py documents the input domain)
- * expo (EV stops, per clip, default 0) replaces the prototype's per-image key normalisation (sinema_expo.js suggests it).
+ *   3. sRGB-encode and the baked LUT (assets/luts/cinema.cube: filmic curve, print black/white points, saturation
+ *      compression, split tone, warmth; its generator cinema_lut.py documents the input domain)
+ * expo (EV stops, per clip, default 0) replaces the prototype's per-image key normalisation (cinema_expo.js suggests it).
  * Vignette and grain are the frame finish (episode "finish").
  */
-function sinemaGraph(expo = 0) {
+function cinemaGraph(expo = 0) {
   const k = (2 ** expo / 2).toFixed(6);
   const x = 'val/maxval';
   const toLin = `'clip(maxval*${k}*if(lte(${x},0.04045),${x}/12.92,pow((${x}+0.055)/1.055,2.4)),0,maxval)'`;
@@ -39,7 +39,7 @@ function sinemaGraph(expo = 0) {
     '[c]gblur=sigma=30,colorchannelmixer=rr=0.12:gg=0.12:bb=0.12[c1]',
     '[a1][b1]blend=all_mode=normal:all_opacity=0.6,colorchannelmixer=rr=0.55:gg=0.16:bb=0.05[hal]',
     `[hal][c1]blend=all_mode=addition,scale=${W}:${H}:flags=bilinear[glow]`,
-    `[m][glow]blend=all_mode=addition,lutrgb=r=${toSrgb}:g=${toSrgb}:b=${toSrgb},lut3d=file=${ffPath(SINEMA_LUT)}:interp=tetrahedral`,
+    `[m][glow]blend=all_mode=addition,lutrgb=r=${toSrgb}:g=${toSrgb}:b=${toSrgb},lut3d=file=${ffPath(CINEMA_LUT)}:interp=tetrahedral`,
   ].join(';');
 }
 
@@ -50,7 +50,7 @@ export const GRADE_FILTERS = {
   color: 'eq=saturation=0.92:contrast=1.04,format=rgb24',
   // modern look: clean colour, a touch of contrast, natural saturation
   modern: 'eq=contrast=1.06:saturation=1.04:gamma=0.98,format=rgb24',
-  sinema: sinemaGraph,
+  cinema: cinemaGraph,
 };
 
 /** The -vf graph piece of a grade. */

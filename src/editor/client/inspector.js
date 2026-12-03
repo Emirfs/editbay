@@ -1,6 +1,6 @@
 // Parça tab: fields of the selected sub-visual (shot / cut), its dialogue line and shot timing.
-import { CLIP_ZOOMS } from '../../belgesel/essay_shots.js';
-import { CUT_FX } from '../../belgesel/compose.js';
+import { CLIP_ZOOMS } from '../../render/essay_shots.js';
+import { CUT_FX } from '../../render/compose.js';
 import { deleteSelected, editPart, PUNCH_FX, setOrDelete, splitAt } from './actions.js';
 import { thumbUrl } from './api.js';
 import { partSource, selectedSeg, store } from './store.js';
@@ -115,7 +115,7 @@ export class Inspector {
       setOrDelete(o, k, v);
       if (Object.keys(o).length) sp[key] = o; else delete sp[key];
     }), { step: k === 'z' ? 0.01 : 0.01, placeholder: k === 'z' ? (key === 'to' ? 'z+0.04' : '1') : '0.5', width: '62px' }));
-    const yz = store.project.analysis?.yuzler?.[spec.src];
+    const yz = store.project.analysis?.faces?.[spec.src];
     return h('div.section', h('div.sec-title', 'Klip'),
       field('Kaynak', srcBtn),
       field('Giriş (in, s)', this.#stepper(spec.in ?? 0, (v) => upd(({ spec: sp }) => { sp.in = Math.max(0, r3(v)); }), fps)),
@@ -161,7 +161,7 @@ export class Inspector {
       el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') el.blur(); });
       return el;
     };
-    const an = store.project.analysis?.diyalog?.[es.id];
+    const an = store.project.analysis?.dialogue?.[es.id];
     const sugg = an?.suggest;
     return h('div.section', h('div.sec-title', 'Dizi diyaloğu'),
       field('Kaynak', h('span', d.src)),
