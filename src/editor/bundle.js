@@ -20,14 +20,14 @@ export function createBundler(clientDir) {
   const errorScript = (text) => `const msg = ${JSON.stringify(text)};
 const pre = document.createElement('pre');
 pre.style.cssText = 'position:fixed;inset:0;margin:0;padding:24px;background:#1b0d0d;color:#ffb4a8;font:13px/1.5 monospace;white-space:pre-wrap;overflow:auto;z-index:99999';
-pre.textContent = 'Kurgu Masası derlenemedi (app.js):\\n\\n' + msg;
+pre.textContent = 'Kurgu Masası failed to bundle (app.js):\\n\\n' + msg;
 document.body.append(pre);
 console.error(msg);
 `;
 
   async function build() {
     const entry = join(clientDir, 'main.js');
-    if (!existsSync(entry)) return errorScript(`${entry} yok`);
+    if (!existsSync(entry)) return errorScript(`${entry} is missing`);
     try {
       const r = await Bun.build({
         entrypoints: [entry], target: 'browser', format: 'esm', sourcemap: 'inline',

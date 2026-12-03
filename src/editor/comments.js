@@ -23,32 +23,32 @@ export function createComments(file, onWrite) {
       throw e;
     }
     let data;
-    try { data = JSON.parse(text); } catch (e) { throw new CommentError(500, `comments.json okunamadı: ${e.message}`); }
-    if (!Array.isArray(data?.comments)) throw new CommentError(500, 'comments.json: "comments" dizisi yok');
+    try { data = JSON.parse(text); } catch (e) { throw new CommentError(500, `cannot read comments.json: ${e.message}`); }
+    if (!Array.isArray(data?.comments)) throw new CommentError(500, 'comments.json: no "comments" array');
     return data;
   }
   function save(data) {
     writeAtomic(file, `${JSON.stringify(data, null, 2)}\n`);
     onWrite();
   }
-  const find = (data, id) => data.comments.find((c) => c.id === id) ?? (() => { throw new CommentError(404, `yorum yok: ${id}`); })();
+  const find = (data, id) => data.comments.find((c) => c.id === id) ?? (() => { throw new CommentError(404, `no such comment: ${id}`); })();
 
   function checkFields(b) {
-    if ('t0' in b && !isTime(b.t0)) bad('t0 saniye olmalı');
-    if ('t1' in b && b.t1 !== null && !isTime(b.t1)) bad('t1 saniye ya da null olmalı');
-    if ('shot' in b && b.shot !== null && typeof b.shot !== 'string') bad('shot metin ya da null olmalı');
-    if ('text' in b && (typeof b.text !== 'string' || !b.text.trim())) bad('text boş olamaz');
+    if ('t0' in b && !isTime(b.t0)) bad('t0 must be seconds');
+    if ('t1' in b && b.t1 !== null && !isTime(b.t1)) bad('t1 must be seconds or null');
+    if ('shot' in b && b.shot !== null && typeof b.shot !== 'string') bad('shot must be a string or null');
+    if ('text' in b && (typeof b.text !== 'string' || !b.text.trim())) bad('text cannot be empty');
     if ('author' in b && !AUTHORS.includes(b.author)) bad(`author: ${AUTHORS.join(' | ')}`);
     if ('status' in b && !STATUSES.includes(b.status)) bad(`status: ${STATUSES.join(' | ')}`);
-    if ('before' in b && b.before !== null && typeof b.before !== 'string') bad('before dosya adı ya da null olmalı');
+    if ('before' in b && b.before !== null && typeof b.before !== 'string') bad('before must be a file name or null');
   }
 
   return {
     list: () => load(),
     create(b) {
       checkFields(b ?? {});
-      if (!isTime(b?.t0)) bad('t0 gerekli');
-      if (typeof b.text !== 'string') bad('text gerekli');
+      if (!isTime(b?.t0)) bad('t0 is required');
+      if (typeof b.text !== 'string') bad('text is required');
       const data = load();
       const now = new Date().toISOString();
       let id;
@@ -64,7 +64,7 @@ export function createComments(file, onWrite) {
     update(id, b) {
       checkFields(b ?? {});
       if (b.reply !== undefined) {
-        if (typeof b.reply?.text !== 'string' || !b.reply.text.trim()) bad('reply.text boş olamaz');
+        if (typeof b.reply?.text !== 'string' || !b.reply.text.trim()) bad('reply.text cannot be empty');
         if (!AUTHORS.includes(b.reply.author ?? 'user')) bad(`reply.author: ${AUTHORS.join(' | ')}`);
       }
       const data = load();

@@ -45,7 +45,7 @@ export function uploadMedia(file, onProgress) {
       try { data = JSON.parse(x.responseText); } catch { data = { error: x.responseText }; }
       resolve({ ok: x.status >= 200 && x.status < 300, status: x.status, data });
     };
-    x.onerror = () => resolve({ ok: false, status: 0, data: { error: 'bağlantı koptu' } });
+    x.onerror = () => resolve({ ok: false, status: 0, data: { error: 'connection lost' } });
     x.send(file);
   });
 }

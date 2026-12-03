@@ -1,5 +1,5 @@
-// DOM layer over the viewer canvas: error bar, ÖNCE label, fps readout (F), faces from analysis/faces.json for
-// the selected clip part (click = focus there), the punch focus point of a punch cut and the "Odak seç" pick mode.
+// DOM layer over the viewer canvas: error bar, BEFORE label, fps readout (F), faces from analysis/faces.json for
+// the selected clip part (click = focus there), the punch focus point of a punch cut and the "Pick focus" mode.
 import { CLIP_ZOOMS } from '../../render/essay_shots.js';
 import { H, W } from '../../render/look.js';
 import { clamp, ease, lerp, seg } from '../../lib/util.js';
@@ -24,14 +24,14 @@ export class Overlay {
     this.layer = layer;
     this.player = player;
     this.err = h('div.errbar', { hidden: true });
-    this.before = h('div.before-label', { hidden: true }, 'ÖNCE');
+    this.before = h('div.before-label', { hidden: true }, 'BEFORE');
     this.debug = h('div.debug', { hidden: localStorage.getItem('kurgu.debug') !== '1' });
     this.faces = h('div.faces');
     this.punchPt = h('div.punch-pt', { hidden: true });
-    this.pickHint = h('div.pick-hint', { hidden: true }, 'Odak için görüntüye tıklayın (Esc: vazgeç)');
+    this.pickHint = h('div.pick-hint', { hidden: true }, 'Click the picture to set the focus (Esc: cancel)');
     layer.append(this.faces, this.punchPt, this.err, this.before, this.pickHint, this.debug);
     this.picking = false;
-    this.showFaces = false; // the Parça tab is open
+    this.showFaces = false; // the Part tab is open
     this.abLabel = false;
     layer.addEventListener('click', (e) => this.#click(e));
     player.onTick((T) => this.#tick(T));
@@ -93,7 +93,7 @@ export class Overlay {
     this.stopPick();
   }
 
-  /** Punch focus point of the selected punch cut, while the Parça tab is open. */
+  /** Punch focus point of the selected punch cut, while the Part tab is open. */
   #punchPoint() {
     const g = this.showFaces && !this.player.preview ? selectedSeg() : null;
     const on = g && PUNCH_FX.includes(g.p.fx);
@@ -101,7 +101,7 @@ export class Overlay {
     if (!on) return;
     this.punchPt.style.left = `${(g.p.punch?.x ?? 0.5) * 100}%`;
     this.punchPt.style.top = `${(g.p.punch?.y ?? 0.5) * 100}%`;
-    this.punchPt.title = `Punch odağı ${g.p.fx} ×${g.p.punch?.scale ?? 1.15}`;
+    this.punchPt.title = `Punch focus ${g.p.fx} ×${g.p.punch?.scale ?? 1.15}`;
   }
 
   #tick(T) {
@@ -111,8 +111,8 @@ export class Overlay {
     this.before.hidden = !this.abLabel;
     if (!this.debug.hidden) {
       const s = this.player.stats;
-      const rate = this.player.playing ? `${s.fps.toFixed(1)} fps` : 'duraklatıldı';
-      this.debug.textContent = `${rate} · çizim ${s.renderMs.toFixed(1)} ms · kayma ${(s.drift * 1000).toFixed(0)} ms (en çok ${(s.maxDrift * 1000).toFixed(0)}) · ${this.player.quality === 'full' ? 'Tam' : 'Yarım'}${this.player.feeder.waiting ? ' · kare bekleniyor' : ''}`;
+      const rate = this.player.playing ? `${s.fps.toFixed(1)} fps` : 'paused';
+      this.debug.textContent = `${rate} · draw ${s.renderMs.toFixed(1)} ms · drift ${(s.drift * 1000).toFixed(0)} ms (max ${(s.maxDrift * 1000).toFixed(0)}) · ${this.player.quality === 'full' ? 'Full' : 'Half'}${this.player.feeder.waiting ? ' · waiting for a frame' : ''}`;
     }
     this.#faces(T);
     this.#punchPoint();
@@ -143,7 +143,7 @@ export class Overlay {
       const bw = f.w * vw * sc * cam.z, bh = f.h * vh * sc * cam.z;
       const X = (cx - cam.sx) * cam.z, Y = (cy - cam.sy) * cam.z;
       const el = h('button.face', {
-        title: `Yüz (${(f.score ?? 0).toFixed(2)}): buraya odaklan`,
+        title: `Face (${(f.score ?? 0).toFixed(2)}): focus here`,
         style: { left: `${((X - bw / 2) / W) * 100}%`, top: `${((Y - bh / 2) / H) * 100}%`, width: `${(bw / W) * 100}%`, height: `${(bh / H) * 100}%` },
         on: { click: (e) => { e.stopPropagation(); this.#focus({ camX: cx / W, camY: cy / H, frameX: X / W, frameY: Y / H }); this.stopPick(); } },
       });

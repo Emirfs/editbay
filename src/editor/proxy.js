@@ -87,7 +87,7 @@ export function createProxies({ dir, probes, media, used, send }) {
     renameRetry(tmp, out);
     stats.files++; stats.sourceSeconds += dur; stats.wallSeconds += wall;
     const ok = await verify(item);
-    if (!ok) fail(item, 'proxy süresi kaynakla uyuşmuyor');
+    if (!ok) fail(item, 'proxy duration does not match the source');
     console.log(`proxy ${item.src}: ${dur.toFixed(1)} s source in ${wall.toFixed(1)} s (${(wall / dur * 60).toFixed(1)} s/min)`);
     emit(ok ? { ready: item.src } : { failedSrc: item.src });
   }

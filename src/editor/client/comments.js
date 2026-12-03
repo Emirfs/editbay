@@ -1,11 +1,11 @@
-// Yorumlar tab: time-stamped notes for the assistant (E/comments.json via /api/comments), filters, replies,
-// status, the new-comment dialog and the A/B "Önceki hali" view of a comment's `before` episode.
+// Comments tab: time-stamped notes for the assistant (E/comments.json via /api/comments), filters, replies,
+// status, the new-comment dialog and the A/B "Before" view of a comment's `before` episode.
 import { createComposition } from '../../render/compose.js';
 import { api } from './api.js';
 import { select, setRange, store } from './store.js';
 import { h, mmssd, toast } from './ui.js';
 
-const STATUS = { open: 'Açık', done: 'Yapıldı', question: 'Soru' };
+const STATUS = { open: 'Open', done: 'Done', question: 'Question' };
 const AUTHOR = { user: 'You', ai: 'AI', claude: 'AI' };
 const badge = (author) => h(`span.badge.${author === 'user' ? 'user' : 'ai'}`, AUTHOR[author] ?? author);
 
@@ -17,10 +17,10 @@ export class Comments {
     this.timeline = timeline;
     this.filter = localStorage.getItem('kurgu.commentFilter') ?? 'open';
     this.selected = null;
-    this.ab = null; // { id, comp } while the ÖNCE view is on
+    this.ab = null; // { id, comp } while the BEFORE view is on
     this.list = h('div.c-list');
     this.filters = h('div.seg-ctl');
-    root.append(h('div.c-bar', this.filters, h('button.btn.primary', { on: { click: () => this.openNew() }, title: 'C' }, '+ Yorum')), this.list);
+    root.append(h('div.c-bar', this.filters, h('button.btn.primary', { on: { click: () => this.openNew() }, title: 'C' }, '+ Comment')), this.list);
     timeline.onComment = (c) => { this.selected = c.id; this.render(true); };
   }
 
@@ -28,7 +28,7 @@ export class Comments {
     try {
       store.comments = (await api.comments()).comments ?? [];
     } catch (e) {
-      toast(`Yorumlar okunamadı: ${e.message}`, { kind: 'bad' });
+      toast(`Could not read comments: ${e.message}`, { kind: 'bad' });
     }
     store.emit('comments');
     this.render();
@@ -42,7 +42,7 @@ export class Comments {
   render(scroll = false) {
     const counts = { open: 0, done: 0, all: store.comments.length };
     for (const c of store.comments) if (c.status === 'done') counts.done++; else counts.open++;
-    this.filters.replaceChildren(...[['open', 'Açık'], ['done', 'Yapıldı'], ['all', 'Hepsi']].map(([k, label]) => h('button', {
+    this.filters.replaceChildren(...[['open', 'Open'], ['done', 'Done'], ['all', 'All']].map(([k, label]) => h('button', {
       class: this.filter === k ? 'on' : '',
       on: { click: () => { this.filter = k; localStorage.setItem('kurgu.commentFilter', k); this.render(); } },
     }, `${label} ${counts[k]}`)));
@@ -50,7 +50,7 @@ export class Comments {
       .filter((c) => this.filter === 'all' || (this.filter === 'done' ? c.status === 'done' : c.status !== 'done'))
       .sort((a, b) => a.t0 - b.t0 || String(a.created).localeCompare(String(b.created)));
     if (!rows.length) {
-      this.list.replaceChildren(h('p.empty', this.filter === 'open' ? 'Açık yorum yok. C ile oynatma başına yorum ekleyin.' : 'Yorum yok.'));
+      this.list.replaceChildren(h('p.empty', this.filter === 'open' ? 'No open comments. Press C to comment at the playhead.' : 'No comments.'));
       return;
     }
     this.list.replaceChildren(...rows.map((c) => this.#row(c)));
@@ -59,7 +59,7 @@ export class Comments {
 
   #row(c) {
     const range = c.t1 != null ? `${mmssd(c.t0)}–${mmssd(c.t1)}` : mmssd(c.t0);
-    const reply = h('input.reply-in', { type: 'text', placeholder: 'Yanıt yaz, Enter' });
+    const reply = h('input.reply-in', { type: 'text', placeholder: 'Write a reply, Enter' });
     reply.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Enter' && reply.value.trim()) this.#patch(c, { reply: { author: 'user', text: reply.value.trim() } });
@@ -80,8 +80,8 @@ export class Comments {
       badge(r.author), h('span', r.text)))) : null,
     h('div.c-actions',
       Object.entries(STATUS).filter(([k]) => k !== c.status).map(([k, label]) => btn(label, () => this.#patch(c, { status: k }))),
-      c.before ? btn(abOn ? 'Şimdiki hali' : 'Önceki hali', () => this.toggleAB(c), abOn ? '.on' : '') : null,
-      btn('Sil', () => this.#remove(c), '.ghost')),
+      c.before ? btn(abOn ? 'Current' : 'Before', () => this.toggleAB(c), abOn ? '.on' : '') : null,
+      btn('Delete', () => this.#remove(c), '.ghost')),
     reply);
   }
 
@@ -100,7 +100,7 @@ export class Comments {
 
   async #patch(c, patch) {
     const r = await api.patchComment(c.id, patch);
-    if (!r.ok) return toast(`Yorum güncellenemedi: ${r.data?.error ?? r.status}`, { kind: 'bad' });
+    if (!r.ok) return toast(`Could not update the comment: ${r.data?.error ?? r.status}`, { kind: 'bad' });
     const i = store.comments.findIndex((x) => x.id === c.id);
     if (i >= 0) store.comments[i] = r.data;
     store.emit('comments');
@@ -109,7 +109,7 @@ export class Comments {
 
   async #remove(c) {
     const r = await api.deleteComment(c.id);
-    if (!r.ok) return toast(`Silinemedi: ${r.data?.error ?? r.status}`, { kind: 'bad' });
+    if (!r.ok) return toast(`Could not delete: ${r.data?.error ?? r.status}`, { kind: 'bad' });
     store.comments = store.comments.filter((x) => x.id !== c.id);
     store.emit('comments');
     this.render();
@@ -122,13 +122,13 @@ export class Comments {
     let t0 = T, t1 = null;
     if (ri != null && ro != null && ro > ri) { t0 = ri; t1 = ro; } else if (ri != null && ro == null) t0 = ri;
     const shot = this.#shotAt(t0);
-    const ta = h('textarea', { rows: 4, placeholder: 'Ne değişmeli? (Ctrl+Enter: ekle)' });
+    const ta = h('textarea', { rows: 4, placeholder: 'What should change? (Ctrl+Enter: add)' });
     const close = () => dlg.remove();
     const submit = async () => {
       const text = ta.value.trim();
       if (!text) return ta.focus();
       const r = await api.addComment({ t0: Number(t0.toFixed(3)), t1: t1 == null ? null : Number(t1.toFixed(3)), shot, text, author: 'user' });
-      if (!r.ok) return toast(`Yorum eklenemedi: ${r.data?.error ?? r.status}`, { kind: 'bad' });
+      if (!r.ok) return toast(`Could not add the comment: ${r.data?.error ?? r.status}`, { kind: 'bad' });
       close();
       store.comments = [...store.comments.filter((x) => x.id !== r.data.id), r.data];
       this.selected = r.data.id;
@@ -143,14 +143,14 @@ export class Comments {
     });
     const dlg = h('div.modal', { on: { click: (e) => { if (e.target === dlg) close(); } } },
       h('div.modal-box',
-        h('div.modal-head', h('strong', 'Yeni yorum'), h('span.dim', `${t1 != null ? `${mmssd(t0)}–${mmssd(t1)}` : mmssd(t0)}${shot ? ` · ${shot}` : ''}`)),
+        h('div.modal-head', h('strong', 'New comment'), h('span.dim', `${t1 != null ? `${mmssd(t0)}–${mmssd(t1)}` : mmssd(t0)}${shot ? ` · ${shot}` : ''}`)),
         ta,
-        h('div.row.end', h('button.btn.ghost', { on: { click: close } }, 'Vazgeç'), h('button.btn.primary', { on: { click: submit } }, 'Ekle'))));
+        h('div.row.end', h('button.btn.ghost', { on: { click: close } }, 'Cancel'), h('button.btn.primary', { on: { click: submit } }, 'Add'))));
     document.body.append(dlg);
     ta.focus();
   }
 
-  /** ÖNCE view: the comment's `before` episode composed against the current timeline (picture only). */
+  /** BEFORE view: the comment's `before` episode composed against the current timeline (picture only). */
   async toggleAB(c) {
     if (this.ab?.id === c?.id || !c) {
       this.ab = null;
@@ -166,7 +166,7 @@ export class Comments {
       this.overlay.abLabel = true;
       this.player.seek(c.t0);
     } catch (e) {
-      toast(`Önceki hali gösterilemiyor: ${e.message}`, { kind: 'bad' });
+      toast(`Cannot show the before view: ${e.message}`, { kind: 'bad' });
     }
     this.player.invalidate();
     this.render();

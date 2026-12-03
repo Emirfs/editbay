@@ -36,7 +36,7 @@ export function createBuilder({ root, episode, onState, onDone }) {
     try {
       const script = readFileSync(SCRIPT, 'utf8');
       if (!/["']--offline["']/.test(script)) { // the flag as a string literal in code, not just in the docstring
-        throw new Error(`${SCRIPT} "--offline" bayrağını tanımıyor; ElevenLabs kredisi harcanmasın diye derleme çalıştırılmadı.`);
+        throw new Error(`${SCRIPT} does not know the "--offline" flag; the build was not run so that no ElevenLabs credits are spent.`);
       }
       const ep = relative(root, episode).replaceAll('\\', '/');
       const cmd = [PYTHON, '-X', 'utf8', SCRIPT, ep, '--offline'];
@@ -48,7 +48,7 @@ export function createBuilder({ root, episode, onState, onDone }) {
       await Promise.all([pipe(p.stdout), pipe(p.stderr)]);
       st.exit = await p.exited;
       ok = st.exit === 0;
-      if (!ok) append(`\nderleme başarısız (çıkış kodu ${st.exit})\n`);
+      if (!ok) append(`\nbuild failed (exit code ${st.exit})\n`);
     } catch (e) {
       append(`${e.message}\n`);
     }

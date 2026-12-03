@@ -24,7 +24,7 @@ export function createHub() {
       start(c) {
         ctrl = c;
         clients.add(c);
-        c.enqueue(enc.encode('retry: 2000\n: bağlandı\n\n'));
+        c.enqueue(enc.encode('retry: 2000\n: connected\n\n'));
         beat = setInterval(() => {
           try { c.enqueue(enc.encode(': ping\n\n')); } catch { close(); }
         }, 15000);

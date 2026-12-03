@@ -1,4 +1,4 @@
-// Canvas-drawn timeline: ruler + tracks (İşaretler, Görüntü, Yazı, Anlatım, Dizi sesi, Müzik, Efekt) with
+// Canvas-drawn timeline: ruler + tracks (Markers, Picture, Text, Narration, Show audio, Music, Effects) with
 // hit-testing, zoom/scroll, seeking and dragging a cut's `at` inside its shot.
 import { clipFrames } from '../../render/clip_frames.js';
 import { H, W } from '../../render/look.js';
@@ -11,13 +11,13 @@ import { GRADE_CSS, loadImages } from './videos.js';
 const HEAD = 92; // track-name column, px
 const RULER = 22;
 const TRACKS = [
-  { key: 'marks', name: 'İşaretler', h: 18 },
-  { key: 'video', name: 'Görüntü', h: 60 },
-  { key: 'text', name: 'Yazı', h: 20 },
-  { key: 'vo', name: 'Anlatım', h: 40 },
-  { key: 'dlg', name: 'Dizi sesi', h: 28 },
-  { key: 'music', name: 'Müzik', h: 28 },
-  { key: 'fx', name: 'Efekt', h: 18 },
+  { key: 'marks', name: 'Markers', h: 18 },
+  { key: 'video', name: 'Picture', h: 60 },
+  { key: 'text', name: 'Text', h: 20 },
+  { key: 'vo', name: 'Narration', h: 40 },
+  { key: 'dlg', name: 'Show audio', h: 28 },
+  { key: 'music', name: 'Music', h: 28 },
+  { key: 'fx', name: 'Effects', h: 18 },
 ];
 const C = {
   bg: '#0d0d0e', head: '#121213', ruler: '#151516', rulerText: '#949494', grid: '#1d1d1f', text: '#e6e6e6',
@@ -52,7 +52,7 @@ export class Timeline {
     this.drag = null;
     this.mouse = null; // { x, y } inside the canvas
     this.selComment = null;
-    this.onComment = null; // (comment) clicked on İşaretler
+    this.onComment = null; // (comment) clicked on Markers
     this.scratch = createCanvas(W, H);
     this.scratchG = this.scratch.getContext('2d');
     new ResizeObserver(() => this.resize()).observe(wrap);
@@ -108,13 +108,13 @@ export class Timeline {
     const text = [], vo = [], dlg = [], fx = [];
     for (const s of comp.shots) {
       const words = (k) => (k?.words ?? []).map((w) => w.text).join(' ');
-      if (s.kinetic) text.push({ t0: s.start, t1: s.end, label: `Kinetik: ${words(s.props.kinetic)}`, shot: s.id });
+      if (s.kinetic) text.push({ t0: s.start, t1: s.end, label: `Kinetic: ${words(s.props.kinetic)}`, shot: s.id });
       for (const [i, part] of s.parts.entries()) {
-        if (part.kinetic && i > 0) text.push({ t0: s.start + part.at, t1: s.start + part.end, label: `Kinetik: ${words(part.props.kinetic)}`, shot: s.id, part: i });
+        if (part.kinetic && i > 0) text.push({ t0: s.start + part.at, t1: s.start + part.end, label: `Kinetic: ${words(part.props.kinetic)}`, shot: s.id, part: i });
       }
-      if ((s.type === 'clip' || s.type === 'photo') && s.props.text?.lines) text.push({ t0: s.start, t1: s.end, label: `Yazı: ${s.props.text.lines.join(' / ')}`, shot: s.id });
+      if ((s.type === 'clip' || s.type === 'photo') && s.props.text?.lines) text.push({ t0: s.start, t1: s.end, label: `Text: ${s.props.text.lines.join(' / ')}`, shot: s.id });
       if (s.dialogue && s.vo_start != null) {
-        text.push({ t0: s.vo_start, t1: s.vo_end, label: `Altyazı: ${s.dialogue.text ?? ''}`, shot: s.id, sub: true });
+        text.push({ t0: s.vo_start, t1: s.vo_end, label: `Subtitle: ${s.dialogue.text ?? ''}`, shot: s.id, sub: true });
         const td = tl.shots.find((x) => x.id === s.id)?.dialogue;
         dlg.push({ t0: s.vo_start, t1: s.vo_end, label: `${s.dialogue.speaker ?? ''}: ${s.dialogue.text ?? ''}`, shot: s.id,
           core: td && typeof td === 'object' ? [td.line_start, td.line_end] : null });
@@ -462,7 +462,7 @@ export class Timeline {
     return { track, it: best, t };
   }
 
-  /** A cut boundary (left edge of a part that is not the shot's first) near x on the Görüntü track. */
+  /** A cut boundary (left edge of a part that is not the shot's first) near x on the Picture track. */
   #cutEdge(x, y) {
     if (this.#trackAt(y) !== 'video') return null;
     for (const it of this.items.video ?? []) {

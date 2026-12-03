@@ -8,14 +8,14 @@ export const PUNCH_FX = ['punchIn', 'punchOut'];
 const r3 = (v) => Number(v.toFixed(3));
 const r4 = (v) => Number(v.toFixed(4));
 
-/** "Burada kes": a new cut at T (frame-snapped) copying the part under T; a clip's `in` continues the picture. */
+/** "Cut here": a new cut at T (frame-snapped) copying the part under T; a clip's `in` continues the picture. */
 export function splitAt(T) {
   const comp = store.comp;
   if (!comp) return;
   const g = comp.segs[comp.segIndexAt(T)], s = g.s, fps = comp.fps;
   const tp = Math.round(T * fps) / fps - s.start; // shot time of the new cut, on an output frame
   if (tp - g.p.at < 1 / fps - 1e-6 || g.p.end - tp < 1 / fps - 1e-6 || tp > s.d - 1 / fps) {
-    toast('Burada kesilemez: parçanın ilk ya da son karesi');
+    toast('Cannot cut here: first or last frame of the part');
     return;
   }
   const part = s.parts.indexOf(g.p);
@@ -42,7 +42,7 @@ export function deleteSelected() {
   if (!src) return;
   const cuts = src.es.shot.cuts;
   if (!src.cut && !cuts?.length) {
-    toast('Çekimin tek parçası silinemez');
+    toast('The only part of a shot cannot be deleted');
     return;
   }
   edit(() => {

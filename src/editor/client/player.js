@@ -1,13 +1,13 @@
 // Viewer + transport. Master clock: the <audio> of the episode mix. Each animation frame takes T from the audio
 // (playing) or the playhead (paused), makes the clip frame current (videos.js) and draws comp.renderAt into the
-// viewer canvas (Yarım: 960x540 with ctx.scale(0.5), Tam: 1920x1080).
+// viewer canvas (Half: 960x540 with ctx.scale(0.5), Full: 1920x1080).
 import { H, W } from '../../render/look.js';
 import { ClipFeeder, imagesReady, loadImages } from './videos.js';
 
 const QUALITY = { half: 0.5, full: 1 };
 
 export class Player {
-  /** getComp() -> the composition to draw (the store's, or the ÖNCE one). */
+  /** getComp() -> the composition to draw (the store's, or the BEFORE one). */
   constructor(canvas, audio, getComp) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
@@ -22,7 +22,7 @@ export class Player {
     this.quality = localStorage.getItem('kurgu.quality') ?? 'half';
     this.listeners = new Set();
     this.overlay = null; // (ctx, T, scale) extra drawing after the frame (media preview)
-    this.preview = null; // { draw(ctx, k) } replaces the composition (Medya tab)
+    this.preview = null; // { draw(ctx, k) } replaces the composition (Media tab)
     this.stats = { fps: 0, frames: 0, last: performance.now(), maxDrift: 0, drift: 0, renderMs: 0 };
     this.error = null;
     this.duration = 0;
@@ -60,7 +60,7 @@ export class Player {
     }
     this.playing = true;
     this.stats.maxDrift = 0;
-    this.audio.play().catch((e) => { this.playing = false; this.error = `Ses çalınamadı: ${e.message}`; });
+    this.audio.play().catch((e) => { this.playing = false; this.error = `Could not play audio: ${e.message}`; });
   }
 
   /** Backwards at `speed` x (J): the audio is paused, the playhead runs on the frame clock. */
@@ -151,7 +151,7 @@ export class Player {
         comp.renderAt(ctx, T);
         this.error = null;
       } catch (e) {
-        this.error = `Çizim hatası (${g.s.id}): ${e.message}`;
+        this.error = `Draw error (${g.s.id}): ${e.message}`;
       }
       // a paused frame whose clip seek has not landed: draw again when it does (feeder.onFrame)
     }

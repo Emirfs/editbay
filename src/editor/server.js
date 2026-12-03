@@ -30,10 +30,10 @@ const portAt = argv.indexOf('--port');
 const port = portAt >= 0 ? Number(argv[portAt + 1]) : 5170;
 const id = argv.find((a, i) => !a.startsWith('--') && (portAt < 0 || i !== portAt + 1));
 if (!id || !Number.isInteger(port)) {
-  console.error('kullanım: bun run editor <proje-id> [--port 5170] [--root <çalışma-alanı>]');
+  console.error('usage: bun run editor <project-id> [--port 5170] [--root <workspace>]');
   const eps = listEpisodes();
-  console.error(eps.length ? `\n${ROOT} içindeki projeler:\n${eps.map((e) => `  ${e.id}${e.title ? `  (${e.title})` : ''}`).join('\n')}`
-    : `\n${ROOT}/videos/ içinde proje yok; yeni proje: bun run yeni <proje-id>`);
+  console.error(eps.length ? `\nprojects in ${ROOT}:\n${eps.map((e) => `  ${e.id}${e.title ? `  (${e.title})` : ''}`).join('\n')}`
+    : `\nno projects in ${ROOT}/videos/; new project: bun run new <project-id>`);
   process.exit(1);
 }
 
@@ -123,7 +123,7 @@ watcher.add('code', { sig: () => treeSig(SRC), dirs: [{ dir: SRC, recursive: tru
   hub.send('code', { versions: ver() });
   lint();
 });
-// media folder (as resolved at startup): files copied in by hand or uploaded show up in the Medya tab
+// media folder (as resolved at startup): files copied in by hand or uploaded show up in the Media tab
 mkdirSync(mediaDir(), { recursive: true });
 const mediaSig = () => listMediaFiles(mediaDir()).map((f) => `${f.src}=${f.mtimeMs}:${f.size}`).join('|');
 watcher.add('media', { sig: mediaSig, dirs: [{ dir: mediaDir(), recursive: true }] }, () => {
@@ -134,11 +134,11 @@ watcher.add('media', { sig: mediaSig, dirs: [{ dir: mediaDir(), recursive: true 
 /** PUT /api/media/<name>: the request body becomes <media_dir>/<name> (never overwrites); written as <name>.<pid>.part
  *  (not a media extension, so the watcher ignores it) and renamed when complete; the media watcher announces it. */
 async function upload(req, src) {
-  if (!mediaKind(src)) return json({ error: `desteklenmeyen dosya türü: ${src}` }, 415);
+  if (!mediaKind(src)) return json({ error: `unsupported file type: ${src}` }, 415);
   const f = safeJoin(mediaDir(), src);
-  if (!f) return json({ error: `geçersiz dosya adı: ${src}` }, 400);
-  if (existsSync(f)) return json({ error: `aynı adda dosya zaten var: ${src}` }, 409);
-  if (!req.body) return json({ error: 'dosya içeriği boş' }, 400);
+  if (!f) return json({ error: `invalid file name: ${src}` }, 400);
+  if (existsSync(f)) return json({ error: `a file with this name already exists: ${src}` }, 409);
+  if (!req.body) return json({ error: 'empty file body' }, 400);
   mkdirSync(dirname(f), { recursive: true });
   const tmp = `${f}.${process.pid}.part`;
   const sink = Bun.file(tmp).writer();
@@ -156,7 +156,7 @@ async function upload(req, src) {
 
 /** Save an episode (PUT /api/episode; history restore passes the backup's text to write verbatim); returns a Response. */
 function saveEpisode(ep, text) {
-  if (!ep || typeof ep !== 'object' || !Array.isArray(ep.shots)) return json({ error: 'gövde { ep: {..., shots: [...] } } olmalı' }, 400);
+  if (!ep || typeof ep !== 'object' || !Array.isArray(ep.shots)) return json({ error: 'the body must be { ep: {..., shots: [...] } }' }, 400);
   const old = readJson(P.episode);
   const timing = timingChanged(old, ep);
   if (!timing && cur.tl) {
@@ -169,9 +169,9 @@ function saveEpisode(ep, text) {
   return json({ versions: ver(), timingChanged: timing, build, backup });
 }
 
-const PLACEHOLDER = `<!doctype html><html lang="tr"><meta charset="utf-8"><title>Kurgu Masası</title>
+const PLACEHOLDER = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Kurgu Masası</title>
 <body style="font:16px system-ui;background:#111;color:#ddd;padding:40px">
-<h1>Kurgu Masası</h1><p>Sunucu çalışıyor; arayüz (src/editor/client/index.html) henüz yok.</p>
+<h1>Kurgu Masası</h1><p>The server is running, but the client (src/editor/client/index.html) is missing.</p>
 <p><a style="color:#9cf" href="/api/project">/api/project</a></p></body></html>`;
 
 const tail = (path, prefix) => decodeURIComponent(path.slice(prefix.length));
@@ -201,7 +201,7 @@ async function route(req, server) {
     const orig = path.startsWith('/media-orig/');
     const src = tail(path, orig ? '/media-orig/' : '/media/');
     const f = safeJoin(mediaDir(), src);
-    if (!f || !existsSync(f)) return notFound(`medya yok: ${src}`);
+    if (!f || !existsSync(f)) return notFound(`no such media: ${src}`);
     // ?p=0 pins the original (a <video> that started on it keeps the same bytes when a proxy appears)
     if (!orig && url.searchParams.get('p') !== '0') {
       const st = statSync(f);
@@ -212,7 +212,7 @@ async function route(req, server) {
   if (get && path.startsWith('/thumb/')) {
     const src = tail(path, '/thumb/');
     const f = safeJoin(mediaDir(), src);
-    if (!f || !existsSync(f)) return notFound(`medya yok: ${src}`);
+    if (!f || !existsSync(f)) return notFound(`no such media: ${src}`);
     const st = statSync(f);
     const item = (await media()).find((x) => x.src === src);
     const isVideo = item?.kind === 'video';
@@ -225,7 +225,7 @@ async function route(req, server) {
   }
   if (get && path === '/audio/preview.m4a') {
     const f = await preview.ensure();
-    return f ? serveFile(req, f, { type: 'audio/mp4' }) : notFound('audio.wav yok (derleme gerekli)');
+    return f ? serveFile(req, f, { type: 'audio/mp4' }) : notFound('no audio.wav (a build is needed)');
   }
 
   if (path === '/api/events' && get) return hub.response(req, server);
@@ -242,7 +242,7 @@ async function route(req, server) {
   }
   if (path === '/api/episode' && m === 'PUT') {
     let body;
-    try { body = await req.json(); } catch { return json({ error: 'geçersiz JSON' }, 400); }
+    try { body = await req.json(); } catch { return json({ error: 'invalid JSON' }, 400); }
     const now = ver();
     if (body?.baseVersion !== now.ep) return json({ ep: readJson(P.episode), versions: now }, 409);
     return saveEpisode(body.ep);
@@ -253,12 +253,12 @@ async function route(req, server) {
   if (path.startsWith('/api/history/')) {
     const [file, action] = tail(path, '/api/history/').split('/');
     const f = historyFile(P, file);
-    if (!f) return notFound(`geçmiş dosyası yok: ${file}`);
+    if (!f) return notFound(`no such history file: ${file}`);
     if (get && !action) return serveFile(req, f, { type: 'application/json; charset=utf-8' });
     if (m === 'POST' && action === 'restore') {
       const text = readFileSync(f, 'utf8');
       const ep = readJson(f);
-      return ep ? saveEpisode(ep, text) : json({ error: `${file} okunamadı` }, 500);
+      return ep ? saveEpisode(ep, text) : json({ error: `cannot read ${file}` }, 500);
     }
   }
   if (path === '/api/comments' || path.startsWith('/api/comments/')) {
@@ -270,7 +270,7 @@ async function route(req, server) {
       if (cid && m === 'DELETE') return json(comments.remove(cid));
     } catch (e) {
       if (e instanceof CommentError) return json({ error: e.message }, e.status);
-      if (e instanceof SyntaxError) return json({ error: 'geçersiz JSON' }, 400);
+      if (e instanceof SyntaxError) return json({ error: 'invalid JSON' }, 400);
       throw e;
     }
   }

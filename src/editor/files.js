@@ -16,7 +16,7 @@ export const mimeOf = (file) => MIME[extname(file).toLowerCase()] ?? 'applicatio
 export const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
 });
-export const notFound = (what = 'bulunamadı') => json({ error: what }, 404);
+export const notFound = (what = 'not found') => json({ error: what }, 404);
 
 /** `rel` (URL-decoded, '/'-separated) inside `base`, or null when it escapes it. */
 export function safeJoin(base, rel) {

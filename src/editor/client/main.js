@@ -21,15 +21,15 @@ const $ = (sel) => document.querySelector(sel);
 function waitForBuild(p) {
   const log = h('pre.log', p.build?.log ?? '');
   const state = h('span.dim', '');
-  const retry = h('button.btn', { on: { click: () => api.build() } }, 'Yeniden kur');
+  const retry = h('button.btn', { on: { click: () => api.build() } }, 'Rebuild');
   const show = (b) => {
-    state.textContent = b.state === 'running' ? 'kuruluyor…' : b.state === 'failed' ? 'kurulamadı' : b.state;
+    state.textContent = b.state === 'running' ? 'building…' : b.state === 'failed' ? 'build failed' : b.state;
     retry.hidden = b.state === 'running';
     log.textContent = b.log ?? '';
   };
   document.body.append(h('div.modal', h('div.modal-box.wide',
-    h('div.modal-head', h('strong', `${p.id}: ses ve zaman çizelgesi kuruluyor`), state, retry),
-    h('p.dim.small', 'Yeni projede önce tools/build_essay.py çalışır (anlatım, müzik, zamanlama). Bitince editör açılır.'),
+    h('div.modal-head', h('strong', `${p.id}: building audio and timeline`), state, retry),
+    h('p.dim.small', 'A new project first runs tools/build_essay.py (narration, music, timing). The editor opens when it is done.'),
     log)));
   show(p.build ?? {});
   if (p.build?.state !== 'running') api.build();
@@ -41,7 +41,7 @@ async function start() {
   const project = await api.project();
   if (!project.tl) return waitForBuild(project);
   setProject(project);
-  if (missingFonts.length) toast(`Yazı tipi yüklenemedi: ${missingFonts.join(', ')} (sayfayı yenileyin)`, { kind: 'bad', ms: 10000 });
+  if (missingFonts.length) toast(`Could not load fonts: ${missingFonts.join(', ')} (reload the page)`, { kind: 'bad', ms: 10000 });
 
   const canvas = $('#viewer canvas'), audio = $('#audio');
   let comments = null;
@@ -55,7 +55,7 @@ async function start() {
   const overlay = new Overlay($('#viewer .layer'), player);
   const timeline = new Timeline($('#timeline .tl-canvas'), player);
   comments = new Comments($('#tab-comments'), { player, overlay, timeline });
-  const inspector = new Inspector($('#tab-shot'), { player, overlay });
+  const inspector = new Inspector($('#tab-part'), { player, overlay });
   const mediaTab = new MediaTab($('#tab-media'), { player });
   // files dropped anywhere on the page go into the media folder
   window.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
@@ -82,7 +82,7 @@ async function start() {
   const showTab = (name) => {
     for (const b of tabs) b.classList.toggle('on', b.dataset.tab === name);
     for (const p of document.querySelectorAll('.tab')) p.hidden = p.id !== `tab-${name}`;
-    overlay.showFaces = name === 'shot';
+    overlay.showFaces = name === 'part';
     if (name === 'media') mediaTab.render();
     localStorage.setItem('kurgu.tab', name);
   };
@@ -108,7 +108,7 @@ async function start() {
   const saveEl = $('#save-state');
   const showSave = () => {
     const s = store.saveState;
-    saveEl.textContent = s === 'saved' ? 'Kaydedildi' : s === 'saving' ? 'Kaydediliyor…' : 'Hata';
+    saveEl.textContent = s === 'saved' ? 'Saved' : s === 'saving' ? 'Saving…' : 'Error';
     saveEl.className = `state ${s}`;
     saveEl.title = store.saveError ?? '';
   };
@@ -120,30 +120,30 @@ async function start() {
     const b = store.build ?? {};
     buildEl.hidden = b.state === 'idle' && !b.queued;
     buildEl.className = `state build ${b.state}`;
-    buildEl.textContent = b.state === 'running' ? `Ses yeniden kuruluyor…${b.queued ? ' (+1 sırada)' : ''}` : b.state === 'failed' ? 'Ses kurulamadı (ayrıntı)' : b.queued ? 'Kurulum sırada' : '';
+    buildEl.textContent = b.state === 'running' ? `Rebuilding audio…${b.queued ? ' (+1 queued)' : ''}` : b.state === 'failed' ? 'Audio build failed (details)' : b.queued ? 'Build queued' : '';
   };
   buildEl.addEventListener('click', () => {
     const b = store.build ?? {};
     const dlg = h('div.modal', { on: { click: (e) => { if (e.target === dlg) dlg.remove(); } } },
-      h('div.modal-box.wide', h('div.modal-head', h('strong', 'Ses kurulumu'), h('span.dim', b.state),
-        h('button.btn', { on: { click: () => { api.build(); dlg.remove(); } } }, 'Yeniden kur'),
-        h('button.btn.ghost', { on: { click: () => dlg.remove() } }, 'Kapat')),
+      h('div.modal-box.wide', h('div.modal-head', h('strong', 'Audio build'), h('span.dim', b.state),
+        h('button.btn', { on: { click: () => { api.build(); dlg.remove(); } } }, 'Rebuild'),
+        h('button.btn.ghost', { on: { click: () => dlg.remove() } }, 'Close')),
       h('pre.log', b.log ?? '')));
     document.body.append(dlg);
   });
   store.on('build', async ({ was }) => {
     showBuild();
     if (was === 'running' && store.build.state === 'idle') await refresh({ tl: true });
-    if (was === 'running' && store.build.state === 'failed') toast('Ses kurulamadı: ayrıntı için üstteki uyarıya tıklayın', { kind: 'bad', ms: 8000 });
+    if (was === 'running' && store.build.state === 'failed') toast('Audio build failed: click the warning at the top for details', { kind: 'bad', ms: 8000 });
   });
   showBuild();
 
   const help = $('#help');
   help.addEventListener('click', () => {
-    const dlg = h('div.modal', { on: { click: () => dlg.remove() } }, h('div.modal-box', h('div.modal-head', h('strong', 'Kısayollar')), h('table.keys', [
-      ['Boşluk', 'Oynat / durdur'], ['← / →', 'Bir kare'], ['Shift + ← / →', 'Bir saniye'], ['J / K / L', 'Geri / dur / ileri (tekrar: hızlı)'],
-      ['Home / End', 'Başa / sona'], ['I / O', 'Aralık başı / sonu'], ['C', 'Yeni yorum'], ['S', 'Burada kes'], ['Delete', 'Seçili kesmeyi sil'],
-      ['Ctrl+Z / Ctrl+Y', 'Geri al / yinele'], ['Ctrl + tekerlek, + / −', 'Zaman çizelgesi yakınlaştır'], ['Esc', 'Seçimi bırak'], ['F', 'Kare hızı göstergesi'],
+    const dlg = h('div.modal', { on: { click: () => dlg.remove() } }, h('div.modal-box', h('div.modal-head', h('strong', 'Shortcuts')), h('table.keys', [
+      ['Space', 'Play / pause'], ['← / →', 'One frame'], ['Shift + ← / →', 'One second'], ['J / K / L', 'Back / stop / forward (again: faster)'],
+      ['Home / End', 'To start / end'], ['I / O', 'Range in / out'], ['C', 'New comment'], ['S', 'Cut here'], ['Delete', 'Delete the selected cut'],
+      ['Ctrl+Z / Ctrl+Y', 'Undo / redo'], ['Ctrl + wheel, + / −', 'Zoom the timeline'], ['Esc', 'Clear the selection'], ['F', 'Frame rate readout'],
     ].map(([k, v]) => h('tr', h('td.k', k), h('td', v))))));
     document.body.append(dlg);
   });
@@ -155,7 +155,7 @@ async function start() {
   const rangeEl = $('#tl-range');
   const showRange = () => {
     const { in: a, out: b } = store.range;
-    rangeEl.textContent = a == null && b == null ? '' : `Aralık ${a != null ? timecode(a, store.comp.fps) : '—'} – ${b != null ? timecode(b, store.comp.fps) : '—'}`;
+    rangeEl.textContent = a == null && b == null ? '' : `Range ${a != null ? timecode(a, store.comp.fps) : '—'} – ${b != null ? timecode(b, store.comp.fps) : '—'}`;
     timeline.dirty = true;
   };
   store.on('range', showRange);
@@ -165,7 +165,7 @@ async function start() {
     const s = timecode(T, store.comp?.fps ?? 30);
     if (s !== lastTc) { tc.textContent = s; lastTc = s; }
     playBtn.classList.toggle('on', player.playing);
-    playBtn.title = player.playing ? 'Durdur (Boşluk)' : 'Oynat (Boşluk)';
+    playBtn.title = player.playing ? 'Pause (Space)' : 'Play (Space)';
   });
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -174,10 +174,10 @@ async function start() {
   store.on('comp', () => { timeline.rebuild(); player.invalidate(); });
   store.on('comments', () => timeline.rebuild());
   store.on('conflict', (d) => {
-    toast('Episode dışarıda değişti; senin düzenlemelerin henüz kaydedilmedi.', {
+    toast('The episode changed outside the editor; your edits are not saved yet.', {
       actions: [
-        { label: 'Benimkini koru', run: () => keepMine(d.versions) },
-        { label: 'Onlarınkini al', run: () => refresh({ ep: true, force: true }) },
+        { label: 'Keep mine', run: () => keepMine(d.versions) },
+        { label: 'Take theirs', run: () => refresh({ ep: true, force: true }) },
       ],
     });
   });
@@ -189,22 +189,22 @@ async function start() {
   /** Re-read /api/project; ep: take an outside episode.json; tl: new timeline/narration/peaks (playhead kept). */
   async function refresh({ ep = false, tl = false, force = false } = {}) {
     let p;
-    try { p = await api.project(); } catch (e) { toast(`Proje okunamadı: ${e.message}`, { kind: 'bad' }); return; }
+    try { p = await api.project(); } catch (e) { toast(`Could not read the project: ${e.message}`, { kind: 'bad' }); return; }
     if (ep) {
       const outside = p.versions.ep !== store.versions.ep && !store.ownVersions.has(p.versions.ep);
       if (!outside && !force) { Object.assign(store.versions, p.versions); return; }
       if (store.dirty && !force) {
-        toast('Episode dışarıda güncellendi, senin kaydedilmemiş düzenlemelerin var.', {
+        toast('The episode was updated outside the editor and you have unsaved edits.', {
           actions: [
-            { label: 'Benimkini koru', run: () => keepMine(p.versions) },
-            { label: 'Onlarınkini al', run: () => refresh({ ep: true, force: true }) },
+            { label: 'Keep mine', run: () => keepMine(p.versions) },
+            { label: 'Take theirs', run: () => refresh({ ep: true, force: true }) },
           ],
         });
         return;
       }
       const ids = adopt(p);
       player.duration = store.tl.duration;
-      toast(`Episode güncellendi: ${ids.length} çekim değişti`);
+      toast(`Episode updated: ${ids.length} shot(s) changed`);
       return;
     }
     store.project = { ...store.project, media: p.media, narration: p.narration, peaks: p.peaks, analysis: p.analysis, lint: p.lint, build: p.build };
@@ -282,8 +282,8 @@ async function start() {
   let lRate = 0, jRate = 0;
   const snapT = () => Math.round(player.time * store.comp.fps) / store.comp.fps;
   const withCtrl = {
-    z: (e) => { if (e.shiftKey ? redo() : undo()) toast(e.shiftKey ? 'Yinelendi' : 'Geri alındı', { ms: 1200 }); },
-    y: () => { if (redo()) toast('Yinelendi', { ms: 1200 }); },
+    z: (e) => { if (e.shiftKey ? redo() : undo()) toast(e.shiftKey ? 'Redone' : 'Undone', { ms: 1200 }); },
+    y: () => { if (redo()) toast('Redone', { ms: 1200 }); },
     s: () => save(),
   };
   const plain = {
@@ -334,6 +334,6 @@ async function start() {
 }
 
 start().catch((e) => {
-  document.body.append(h('pre.fatal', `Kurgu Masası başlatılamadı:\n${e.stack ?? e.message}`));
+  document.body.append(h('pre.fatal', `Kurgu Masası failed to start:\n${e.stack ?? e.message}`));
   console.error(e);
 });

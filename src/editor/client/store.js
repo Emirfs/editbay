@@ -193,7 +193,7 @@ export async function save() {
       if (store.dirty) scheduleSave();
     } else if (r.status === 409) {
       store.saveState = 'error';
-      store.saveError = 'Episode dışarıda değişti';
+      store.saveError = 'The episode changed outside the editor';
       store.emit('conflict', r.data);
     } else {
       store.saveState = 'error';

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Kurgu Masası</title>
@@ -10,19 +10,19 @@
 <header id="topbar">
   <h1 id="title">Kurgu Masası</h1>
   <div class="transport">
-    <button id="to-start" class="icon" title="Başa (Home)"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
-    <button id="prev-frame" class="icon" title="Bir kare geri (←)"><svg viewBox="0 0 16 16"><path d="M11 3v10L4 8z"/></svg></button>
-    <button id="play" class="icon play" title="Oynat (Boşluk)"><svg class="i-play" viewBox="0 0 16 16"><path d="M4 2.5v11L13.5 8z"/></svg><svg class="i-pause" viewBox="0 0 16 16"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
-    <button id="next-frame" class="icon" title="Bir kare ileri (→)"><svg viewBox="0 0 16 16"><path d="M5 3v10l7-5z"/></svg></button>
-    <button id="to-end" class="icon" title="Sona (End)"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3 3v10l7-5z"/></svg></button>
+    <button id="to-start" class="icon" title="To start (Home)"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
+    <button id="prev-frame" class="icon" title="Back one frame (←)"><svg viewBox="0 0 16 16"><path d="M11 3v10L4 8z"/></svg></button>
+    <button id="play" class="icon play" title="Play (Space)"><svg class="i-play" viewBox="0 0 16 16"><path d="M4 2.5v11L13.5 8z"/></svg><svg class="i-pause" viewBox="0 0 16 16"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
+    <button id="next-frame" class="icon" title="Forward one frame (→)"><svg viewBox="0 0 16 16"><path d="M5 3v10l7-5z"/></svg></button>
+    <button id="to-end" class="icon" title="To end (End)"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3 3v10l7-5z"/></svg></button>
   </div>
   <div id="timecode" class="num">00:00.00</div>
-  <div id="quality" class="seg-ctl" title="Önizleme kalitesi"><button data-q="half">Yarım</button><button data-q="full">Tam</button></div>
+  <div id="quality" class="seg-ctl" title="Preview quality"><button data-q="half">Half</button><button data-q="full">Full</button></div>
   <div class="spacer"></div>
-  <span id="conn" class="state error" hidden>Sunucu bağlantısı yok</span>
+  <span id="conn" class="state error" hidden>No connection to the server</span>
   <button id="build-state" class="state build" hidden></button>
-  <span id="save-state" class="state saved">Kaydedildi</span>
-  <button id="help" class="btn ghost" title="Kısayollar">Kısayollar</button>
+  <span id="save-state" class="state saved">Saved</span>
+  <button id="help" class="btn ghost" title="Keyboard shortcuts">Shortcuts</button>
 </header>
 <main>
   <section id="viewer">
@@ -33,20 +33,20 @@
     <div id="toasts"></div>
   </section>
   <aside id="panel">
-    <nav class="tabs"><button data-tab="comments">Yorumlar</button><button data-tab="shot">Parça</button><button data-tab="media">Medya</button></nav>
+    <nav class="tabs"><button data-tab="comments">Comments</button><button data-tab="part">Part</button><button data-tab="media">Media</button></nav>
     <div id="tab-comments" class="tab"></div>
-    <div id="tab-shot" class="tab" hidden></div>
+    <div id="tab-part" class="tab" hidden></div>
     <div id="tab-media" class="tab" hidden></div>
   </aside>
 </main>
 <section id="timeline">
   <div class="tl-bar">
-    <button id="tl-fit" class="btn mini">Sığdır</button>
-    <button id="tl-out" class="btn mini" title="Uzaklaş (−)">−</button>
-    <button id="tl-in" class="btn mini" title="Yakınlaş (+)">+</button>
+    <button id="tl-fit" class="btn mini">Fit</button>
+    <button id="tl-out" class="btn mini" title="Zoom out (−)">−</button>
+    <button id="tl-in" class="btn mini" title="Zoom in (+)">+</button>
     <span id="tl-range" class="dim num"></span>
     <span class="spacer"></span>
-    <span class="dim small">Ctrl+tekerlek: yakınlaştır · sürükle: kaydır · cetvel: konum · kesme kenarı: kesmeyi taşı</span>
+    <span class="dim small">Ctrl+wheel: zoom · drag: scroll · ruler: seek · cut edge: move the cut</span>
   </div>
   <div class="tl-canvas"><canvas></canvas></div>
 </section>
